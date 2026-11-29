@@ -224,3 +224,61 @@ Khi chọn Batch Size cần cân nhắc:
     Generalization
     Batchsize cũng có thể ảnh hưởng đến khả năng tổng quát hóa của mô hình. Tuy nhiên không nên kết luận Batch Size nhỏ luôn tốt hơn Basize lớn.
 
+
+5. Momentum - giúp gradient descent di chuyển ổn định hơn
+
+5.1 Vấn đề của Gradient Descent thông thường
+Gradient Descent cập nhật tham số dựa trên gradient của bước hiện tại.
+
+Tuy nhiên, cách này có một số hạn chế.
+
+Ví dụ: Hãy tưởng tượng bạn đang lăn một quả bóng xuống thung lũng.
+
+Nếu bề mặt Loss Function có dạng thung lũng hẹp:
+- Theo một chiều, độ dốc rất lớn.
+- Theo chiều còn lại, độ dốc rất nhỏ.
+Gradient Descent có thể liên tục di chuyển qua lại giữa hai bên thung lũng thay vì tiến nhanh về điểm thấp nhất.
+
+Hiện tượng này gọi là Zig-zagging.
+
+Ngoài ra, khi gradient nhỏ, quá trình tối ưu có thể diễn ra rất chậm.
+
+5.1 Momentum là gì?
+Momentum có nghĩa là động lượng.
+Thay vì chỉ quan tâm đến gradient tại bước hiện tại, Momentum còn ghi nhớ 1 phần hướng di chuyển từ những bước trước.
+Hãy tưởng tượng:
+    Gradient Descent thông thường giống như bạn điều khiển 1 quả bóng chỉ dựa vào độ dốc ngay tại vị trí hiện tại.
+    Momentum giống như quả bóng đang lăn: nó có quán tính từ chuyển động trước đó
+
+Nhờ vậy, Momentum có thể:
+    Giảm hiện tượng Zig-zagging
+    tăng tốc khi graident liên tục chỉ về cùng 1 hướng
+    giúp quá trình tối ưu ổn định và nhanh hơn trong nhiều trường hợp
+
+5.3 Công thức Momentum
+Momentum thường được biểu diễn bằng 2 công thức:
+Bước 1: Tính động lượng
+    v(t)=Bv(t-1)+g(t)
+Bước 2: Cập nhật tham số
+    w(t+1)=w(t)-av(t)
+
+Trong đó:   
+    v(t): động lượng tại bước hiện tại
+    v(t-1): động lượng ở bước trước đó
+    g(t): Gradient hiện tại
+    B: hệ số Momentum
+    a: Learning rate
+
+Thông thường, B có thể được đặt bằng 0.9
+Điều này có nghĩa động lượng ở bước trước được giữ lại với trọng số 90%.
+
+
+5.4 Vai trò của Beta (B)
+Bạn có thể hiểu Beta là mức độ ghi nhớ động lượng cũ.
+
+    0       Không ghi nhớ bước trước, gần giống Gradient Descent
+    0.5     Ghi nhớ động lượng cũ ở mức vừa phải
+    0.9     Ghi nhớ động lượng cũ khá nhiều
+    0.99    Ghi nhớ động lượng cũ rất nhiều
+
+Beta càng lớn thì ảnh hưởng của lịch sử Gradient càng kéo dài.
