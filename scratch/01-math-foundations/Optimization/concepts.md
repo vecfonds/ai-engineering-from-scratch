@@ -282,3 +282,63 @@ Bạn có thể hiểu Beta là mức độ ghi nhớ động lượng cũ.
     0.99    Ghi nhớ động lượng cũ rất nhiều
 
 Beta càng lớn thì ảnh hưởng của lịch sử Gradient càng kéo dài.
+
+
+6. Adam Optimizer
+Momentum cải thiện Gradient Descent bằng cách ghi nhớ hướng di chuyển trước đó.
+
+Nhưng còn 1 vấn đề:
+    Các tham số khác nhau có thể cần những mức cập nhật khác nhau.
+
+Adam được tạo ra để giải quyết vấn đề này.
+
+6.1 Adam là gì?
+Adam - Adaptive Moment Estimation
+
+Adam kết hợp ưu điểm của 2 thuật toán:
+    Momentum: sử dụng trung bình trượt của gradient để xác định hướng cập nhật ổn định
+    RMSProp: sử dụng trung bình trượt của bình phương radient để điều chỉnh learning rate cho từng parameter.
+
+
+Nói đơn giản:
+    Momentum giúp xác định hướng di chuyển
+    RMSProp giúp điều chỉnh mức độ di chuyển
+    Adam kết hợp cả hai để cập nhật Weight và Bias hiệu quả hơn.
+
+6.2 Hai đại lượng quan trọng trong Adam
+Adam duy trì 2 giá trị:
+
+First Moment - Trung bình gradient
+    m(t) = B(1) m(t-1) + (1-B(1)) g(t)
+Đây là trung bình trượt của Gradient.
+Nó giúp Adam ghi nhớ xu hướng gradient và xác định hướng cập nhật.
+
+Đây là thành phần Momentum.
+Ý nghĩa:
+    Ghi nhớ hướng gradient từ các iteration trước
+    Giúp giảm dao động khi cập nhật parameters
+    tạo ra hướng cập nhật ổn định hơn
+
+
+Second Moment - Trung bình bình phương gradient
+    v(t) = B(2)v(t-1) + (1-B(2))g(t)^2
+
+    g(t)^2 là bình phương từng phần tử (element-wise square), không phải bình phương ma trận.
+
+Đây là trung bình trượt của bình phương gradient.
+Nó giúp Adam ước lượng độ lớn graidnet để điều chỉnh bước cập nhật.
+
+Đây là thành phần tương tự RMSProp.
+Ý nghĩa:
+    Ghi nhớ độ lớn gradient trong quá khứ
+    Gradient có độ lớn lớn thì điều chỉnh bước cập nhật nhỏ lại
+    Gradient có độ lớn nhỏ thì có thể cho phép bước cập nhật lớn hơn
+
+
+Lưu ý: v(t) ở công thức Adam là trung bình bình phương gradient, khác với v(t) biễu diễn động lượng trong công thức Momentum.
+
+6.3 So sánh Gradient Descent, Momentum và Adam
+Gradient Descent        Cập nhật dựa trên gradient hiện tại
+Momentum                Tích lũy gradient để tạo động lượng
+Adam                    Kết hợp động lượng và điều chỉnh bước cập nhật thích ứng
+
