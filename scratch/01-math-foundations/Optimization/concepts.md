@@ -292,6 +292,15 @@ Nhưng còn 1 vấn đề:
 
 Adam được tạo ra để giải quyết vấn đề này.
 
+Adam -> learning rate riêng cho từng trọng số.
+Adam không dùng 1 bước chân cố định giống nhau cho mọi trọng số (weight), mà tự co giãn bước cập nhập cho từng trọng số dựa trên lịch sử gradient của chính trọng số đó.
+Bạn vẫn nhập 1 giá trị learning rate ban đầu nhưng Adam sẽ điều chỉnh độ lớn thực tế khi cập nhật cho từng tham số.
+
+Cách hoạt động:
+    Gradient dao động lớn/thất thường: Adam giảm bước cập nhật trọng số đó để đỡ bị lố hay nhãy qua lại quanh đáy.
+    Gradient nhỏ hoặc ít gặp (thưa dữ liệu): Adam cho bước cập nhật lớn hơn để trọng số vẫn nhích được đều đặn
+    Kết hợp đà (momentum): nó giữ hướng đi mượt hơn nhờ trung bình trượt của gradient, đồng thoowif chia cho độ lớn bình phương gradient để cân bằng tốc dộ từng tham số.
+
 6.1 Adam là gì?
 Adam - Adaptive Moment Estimation
 
@@ -337,7 +346,25 @@ Nó giúp Adam ước lượng độ lớn graidnet để điều chỉnh bướ
 
 Lưu ý: v(t) ở công thức Adam là trung bình bình phương gradient, khác với v(t) biễu diễn động lượng trong công thức Momentum.
 
-6.3 So sánh Gradient Descent, Momentum và Adam
+6.3 Bias correction (hiệu chỉnh độ lệch)
+Bias correction giúp khắc phục tình trạng m(t) và v(t) bị kéo về 0 ở những bước huấn luyện đầu tiên.
+
+Vấn đề xảy ra iwr bước đầu, cả tử số và mẫu số đề bị lệch nặng về 0 trong gian đoạn đầu, làm bước cập nhật bị sai lệch nghiêm trọng (đặc beeitj v quá nhỏ khiến mẫu số cực nhỏ, dễ gây ước nhảy vọt bất ổn).
+
+Công thức:
+               m(t)
+    m(t)^ = ------------
+             1 - B(1)^t
+
+               v(t)
+    v(t)^ = ------------
+             1 - B(2)^t
+
+Tại t=1: giá trị được trả về đúng độ lớn thực tế ngay từ bước đầu.
+Khi t lớn dần (VD: t=5000): vì B(1), B(2)<0 nên B(1)^t ~ 0 và B(2)^t ~ 0. Lúc này mẫu số (1-B^t) ~ 1 nên hiệu chỉnh tự động biến mất và không ảnh hưởng về sau.
+
+
+6.4 So sánh Gradient Descent, Momentum và Adam
 Gradient Descent        Cập nhật dựa trên gradient hiện tại
 Momentum                Tích lũy gradient để tạo động lượng
 Adam                    Kết hợp động lượng và điều chỉnh bước cập nhật thích ứng
