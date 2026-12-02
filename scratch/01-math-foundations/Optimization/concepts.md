@@ -369,3 +369,38 @@ Gradient Descent        Cập nhật dựa trên gradient hiện tại
 Momentum                Tích lũy gradient để tạo động lượng
 Adam                    Kết hợp động lượng và điều chỉnh bước cập nhật thích ứng
 
+
+7. Learning Rate Scheduling
+7.1 Vấn đề khi giữ Learning rate cố định
+Ở các phần trước, chúng ta thường giữ LR cố định:
+    VD: a=0.1
+Nhưng trong quá trình huấn luyện, nhu cầu cập nhật tham số thay đổi theo thời gian.
+
+Gian đoạn đầu:
+    Mô hình còn cách xa vùng Loss thấp
+    Cần cập nhật tương đối lớn để học nhanh
+
+Giai đoạn cuối:
+    Mô hình đã gần vùng tối ưu
+    Cần cập nhật nhỏ hơn để tinh chỉnh
+    Nếu bước cập nhật quá lớn, mô hình có thể liên tục vượt qua điểm tối ưu
+
+Vì vậy, thay vì giữ LR cố định, chúng ta có thể thay đổi nó trong quá trình Training.
+Đó là ý tưởng của Learning Rate Scheduling.
+
+7.2 Learning Rate Scheduler là gì?
+LRS là cơ chế điều chỉnh LR theo thời gian hoặc theo tiến trình huấn luyện.
+
+Lưu ý: LRS không thay thế Optimizer, nó chỉ điều chỉnh LR mà Optimizer sử dụng.
+
+7.3 Các phương pháp LRS
+Step Decay          Giảm theo từng mốc          Lịch training cố định
+Exponential Decay   Giảm theo hàm mũ            Muốn giảm liên tục
+Cosine Annealing    Giảm theo đường Cosine      Huấn luyện DL
+ReduceLROnPlateau   Giảm khi không cải thiện    Khi theo dõi Validation Loss
+Warmup              Tăng từ từ lúc đầu          Giúp ổn định giai đoạn đầu
+
+Cần phân biệt 3 khái niệm:
+    Opimizer: quyết định cách cập nhật Parameters, VD: SGD, Momentum, Adam
+    LR: quyết định kích thước bước cập nhật
+    Scheduler: quyết định LR thay đổi như thế nào trong quá trình Training
