@@ -156,3 +156,28 @@ Bạn không chỉ nói LLM cần làm gì mà còn nói rõ những gì không 
 Đôi khi diễn đạt bằng ngôn ngữ không đủ để mô tả chính xác kết quả mong muốn.
 Ví dụ đầu ra giúp LLM hiểu rõ cấu trúc và phong cách bạn mong muốn.
 Kỹ thuật sử dụng các ví dụ đầu vào và đầu ra như vậy còn có tên riêng là Few-Shot Prompting. 
+
+5. Output Format Control - Kiểm soát định dạng đầu ra
+5.1 Output Format Control là gì?
+là kỹ thuật hướng dẫn LLM trả về kết quả theo 1 cấu trúc hoặc định dạng cụ thể thay vì để mô hình tự do tạo văn bản.
+
+5.2 Các định dạng phổ biến
+A. JSON
+JSON thường được sử dụng khi LLM cần giao tiếp với Backend hoặc các thành phần khác trong hệ thống.
+
+B. XML
+XML cho phép phân chia nội dung thành những vùng có cấu trúc rõ ràng.
+XML cũng thường được sử dụng để phân tách các thành phần trong Prompt, đặc biệt khi xây dựng các ứng dụng với Claude.
+
+C. Markdown
+Markdown phù hợp với nội dung dành cho con người đọc.
+
+D. Numbered List
+Khi cần số lượng mục chính xác
+
+E. Delimiter Patterns
+Delimiter là các ký hiệu dùng để phân tách những phần khác nhau trong nội dung.
+
+Việc sử dụng delimiter giúp phân biệt dữ liệu đầu vào và các vùng nội dung cần xử lý.
+
+Lưu ý quan trọng: Yêu cầu JSON trong Prompt thông thường không đảm bảo JSON hợp lệ. Nếu ứng dụng cần đầu ra đáng tin cậy, hãy sử dụng Structured Outputs hoặc JSON Schema khi API hỗ trợ, sau đó vẫn kiểm tra dữ liệu ở Backend.
