@@ -181,3 +181,125 @@ Delimiter là các ký hiệu dùng để phân tách những phần khác nhau 
 Việc sử dụng delimiter giúp phân biệt dữ liệu đầu vào và các vùng nội dung cần xử lý.
 
 Lưu ý quan trọng: Yêu cầu JSON trong Prompt thông thường không đảm bảo JSON hợp lệ. Nếu ứng dụng cần đầu ra đáng tin cậy, hãy sử dụng Structured Outputs hoặc JSON Schema khi API hỗ trợ, sau đó vẫn kiểm tra dữ liệu ở Backend.
+
+
+6. Constraint Specification - Thiết lập ràng buộc cho LLM
+6.1 Constraint Specification là gì?
+Constraint (ràng buộc) là những điều kiện giới hạn cách LLM xử lý yêu cầu hoặc tạo ra kết quả.
+Kết quả được giới hạn trong phạm vi chúng ta mong muốn.
+
+Phân biệt Instruction và Constraint:
+Instruction	                Constraint
+Explain Linear Regression	Maximum 200 words
+Provide an example	        Exactly one example
+Compare two algorithms	    Do not discuss other algorithms
+Return JSON	                No additional text outside JSON
+
+Instruction xác định nhiệm vụ. Constraint xác định những giới hạn khi thực hiện nhiệm vụ.
+
+6.2 Các loại Constraints phổ biến
+6.2.1 Length Constraints - ràng buộc độ dài
+Giới hạn số lượng từ, câu hoặc đoạn văn.
+
+Ứng dụng:
+    Tóm tắt tài liệu
+    Chatbot cần trả lời ngắn gọn
+    Tạo nội dung mạng xã hội
+
+6.2.2 Format Constraints - ràng buộc định dạng
+Quy định chính xác cấu trúc đầu ra.
+
+Ứng dụng:
+    LLM API
+    Backend integration
+    AI Agent tool calling
+    Data extraction
+
+Lưu ý: Prompt chỉ là chỉ dẫn. Nếu cần đảm bảo định dạng, hãy kết hợp Structured Outputs và Validation.
+
+6.2.3 Content Constraints - ràng buộc nội dung
+Xác định nội dung nào được phép hoặc không được phép xuất hiện.
+
+6.2.4 Scope Constraints - ràng buộc phạm vi
+Giới hạn phạm vi kiến thức hoặc dữ liệu được sử dụng.
+Ví dụ bạn đang xây dựng chatbot hỏi đáp tài liệu nội bộ bằng RAG.
+Đây là một ràng buộc rất quan trọng trong RAG.
+
+Tuy nhiên, cần hiểu rằng chỉ viết câu lệnh này không đảm bảo LLM tuyệt đối không hallucinate. Hệ thống cần kết hợp retrieval chất lượng, kiểm tra nguồn và đánh giá đầu ra.
+
+6.2.5 Behavioral Constraints - Ràng buộc hành vi
+Quy định cách LLM phản ứng trong các tình huống cụ thể.
+
+VD:
+    You are an AI programming tutor.
+
+    Behavioral constraints:
+    - Never provide code without explaining it.
+    - Ask for clarification if the problem is ambiguous.
+    - If the code contains security vulnerabilities,
+    explicitly warn the user.
+    - Never claim that untested code has been executed.
+
+Loại này đặc biệt hữu ích khi xây dựng AI Assistant và AI Agent.
+
+6.3 Hard Constraints và Soft Constraints
+Hard Constraints - ràng buộc cứng
+    Các điều kiện bắt buộc phải đáp ứng
+    VD:
+        Return exactly 5 items
+        Output must follow the specified JSON Schema
+        Do not include any text outside JSON
+
+Soft Constraints - ràng buộc mềm
+    Những yêu cầu mang tính định hướng hoặc ưu tiên, có thể khó đánh giá tuyệt đối
+    Ví dụ:
+        - Keep the explanation relatively short.
+        - Prefer simple language.
+        - Use a friendly and professional tone.
+    
+Điểm cần nhớ: Hard Constraint trong Prompt không đồng nghĩa với việc mô hình có thể đảm bảo thực hiện tuyệt đối. Muốn thực thi cứng ở cấp hệ thống, cần có validation hoặc logic bên ngoài LLM.
+
+6.4. Kết hợp Constraints trong một ứng dụng thực tế
+Giả sử chúng ta xây dựng tính năng AI Tutor cho PkKemis.
+
+Yêu cầu: Giải thích một câu hỏi Hóa học lớp 12.
+
+    SYSTEM:
+
+    You are an experienced Vietnamese
+    high-school Chemistry tutor.
+
+    TASK:
+
+    Explain the provided Chemistry question.
+
+    AUDIENCE:
+
+    Grade 12 students.
+
+    CONSTRAINTS:
+
+    1. Use Vietnamese.
+    2. Explain step by step.
+    3. Use accurate chemical equations.
+    4. Do not skip important calculation steps.
+    5. Do not introduce university-level concepts.
+    6. If the question lacks necessary information,
+    ask for clarification.
+    7. Never invent chemical reactions or formulas.
+
+    OUTPUT FORMAT:
+
+    1. Phân tích đề bài
+    2. Kiến thức cần sử dụng
+    3. Các bước giải
+    4. Đáp án
+    5. Kết luận
+
+Hãy chú ý rằng Prompt này kết hợp:
+- Role: Chemistry Tutor.
+- Task: Explain Chemistry Question.
+- Audience: Grade 12.
+- Constraints: 7 quy tắc.
+- Output Format: 5 phần.
+Đây là một cấu trúc rất thực tế khi thiết kế Prompt cho sản phẩm AI.
