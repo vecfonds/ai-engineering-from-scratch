@@ -495,3 +495,104 @@ Ba tham số có vai trò khác nhau:
         Giới hạn tổng xác suất tích lũy.
         Chỉ giữ tập hợp token đủ để đạt ngưỡng P
 
+
+9. Context Windows - cửa sổ ngữ cảnh
+9.1 Context Window là gì?
+Context window là giới hạn lượng token mà LLM có thể tiếp nhận và xử lý trong 1 lần thực hiện (model context).
+Nó bao gồm:
+    System Message
+    User Message
+    Conversation History
+    Các tài liệu được đưa vào Prompt
+    Tool Outputs
+    các token liên quan đến đầu ra, tùy cách tích của model/API
+
+Lưu ý: Context Window không phải số lượng từ. Một token có thể là 1 từ, 1 phần của từ, dấu câu hoặc ký tự khác
+
+9.2 Context window hoạt động như thế nào?
+LLM không tự động nhớ toàn bộ cuộc hội thoại mãi mãi. Việc duy trì ngữ cảnh phụ thuộc vào cách ứng dụng quản lý và gửi conversation history.
+
+9.3 Context Window bao gồm những gì?
+Khi gửi yêu cầu mới, Ứng dụng có thể gửi toàn bộ lịch sử hội thoại cho LLM.
+
+Context Window lúc này bao gồm:
+    System Message: vai trò và quy tắc của Chatbot
+    Conversation History: Các User Message và Assistant Responses trước đó
+    Retrived Context (RAG): các đoạn tài liệu được truy xuất từ Knowledge Base
+    Current User Message: yêu cầu hiện tại của người dùng
+    Tool Outputs (nếu có)
+
+Các thành phần trên đều có thể tiêu tốn token. Chi tiết phụ thuộc vào cách triển khai và API.
+
+Lưu ý: không phải mọi thành phần đều bắt buộc xuát hiện trong mọi request.
+
+9.4 Context Window và Token Budget
+Context Window là giới hạn tổng lượng ngữ cảnh mà model hỗ trợ.
+Token Budge là lượng token mà chúng ta phân bổ cho từng thành phần trong 1 request.
+
+Tại sao cần token budget?
+nếu không kiểm soát token, ứng dụng có thể gặp:
+    Context Window bị vượt giới hạn
+    chi phí API tăng
+    thời gian xử lý tăng
+    thông tin quan trọng bị đẩy ra khỏi ngữ cảnh
+    chất lượng câu trả lời giảm do quá nhiều thông tin không liên quan
+
+Một AI Engineer cần biết cách phân bổ Context phù hợp với từng nhiêm vụ.
+
+9.5 Context Overflow - tràn ngữ cảnh
+Context Overflow xảy ra khi lượng token đầu vào và lượng token dự kiến đầu ra vượt quá giới hạn mà model/API cho phép.
+
+VD:
+    Context Window: 128000 tokens
+    Input: 125000 tokens
+    Output tối đa yêu cầu: 10000 tokens
+
+Request có thể từ chối do vượt giới hạn.
+
+Cách giải quyết:
+    Cắt bớt conversation history
+    Tóm tắt các cuộc hội thoại cũ
+    chỉ truy xuất tài liệu liên quan trong RAG
+    Giảm lượng dữ liệu đưa vào Prompt
+    Điều chỉnh giưới hạn Output
+
+9.6 Context Quality - chất lượng ngữ cảnh
+Nguyên tắt khi xây dựng ứng dụng LLM:
+    More Context != Better Answers
+
+nhiều context hơn không đồng nghĩa với câu trả lời tốt hơn.
+
+Context Engineering và Prompt Engineering khác nhau thế nào?
+Prompt Engineering              Context Engineering
+thiết kế chỉ dẫn                Quản lý toàn bộ ngữ cảnh
+Role, Task, Constraints         History, Documents, Tools
+Output format                   Context selection
+Cách diễn đạt yêu cầu           Cách cung cấp thông tin
+
+VD trong RAG:
+    Prompt Engineering: hướng dẫn LLM trả lời dựa trên tài liệu
+    Context Engineering: tìm kiếm, lọc và đưa đúng tài liệu vào context window
+
+Prompt Engineering là 1 phần của bức tranh lớn hơn là Context Engineering
+
+9.7 Loss in the Middle Problem
+Đây là 1 vấn đề đáng chú ý khi sử dụng Context Window lớn.
+
+Loss in the Middle là hiện tượng LLM có thể xử lý thong tin ở đầu và cuối Context tốt hơn 1 số thông tin nằm ở giữa.
+
+VD: bạn cung cấp 100 trang tài liệu và thông tin quan trọng nằm ở trang 50
+Mặc dù thông tin đó đã được đưa vào Context Window, model vẫn có thể không sử dụng nó hiệu quả.
+
+Đây là xu hướng được quan sát trong nghiên cứu, không phải quy luật tuyệt đối cho mọi model và mọi nhiệm vụ.
+
+
+Cách hạn chế vấn đề này:
+    đưa thông tin quan tọng vào vị trí dễ được chú ý
+    loại bỏ tài liệu không liên quan
+    chia nhỏ tài liệu thành các đoạn phù hợp
+    sử dụng Retrieval để lấy đúng thông tin
+    Tóm tắt các phần lịch sử không còn cần thiết
+
+Liên hệ với RAG: Đây là một trong những lý do RAG thường truy xuất một số đoạn tài liệu liên quan thay vì đưa toàn bộ Knowledge Base vào Prompt.
+
