@@ -303,3 +303,195 @@ Hãy chú ý rằng Prompt này kết hợp:
 - Constraints: 7 quy tắc.
 - Output Format: 5 phần.
 Đây là một cấu trúc rất thực tế khi thiết kế Prompt cho sản phẩm AI.
+
+7. Temperature 
+Các tham số điều khiển quả trình sinh văn bản của LLM.
+
+7.1 Temperature là gì?
+Temperature là tham số điều chỉnh mức độ ngẫu nhiên trong quá trình LLM lựa chọn token tiếp theo.
+
+LLM không đơn giản chỉ lưu 1 đáp án cố định. Nó tạo ra một phân phối xác suất trên các token có thể xuất hiện tiếp theo.
+Temperature tác động đến cách phân phối xác suất này được điều chỉnh trước khi sampling.
+
+7.2 Temperature hoạt động như thế nào?
+Giả sử mô hình tạo ra các logits:
+    z=[2.0,1.0,0.1]
+Đây là các ddiemer số chưa được chuẩn hóa thành xác suất.
+Để chuyển đổi logits thành xác suất, chúng ta sử dụng Softmax.
+
+Khi có Temperature T.
+
+Trường hợp 1: Temperature thấp
+    VD: T=0.1
+
+Khi temperature giảm, sự khác biệt giữa các logits được khuếch đại trước khi đưa vào Softmax.
+Kết quả:
+    Token có xác suất cao trở nên áp đảo
+    Các token còn lại có xác suất rất thấp
+    Đầu ra có xu hướng ít đa dạng hơn
+
+Trường hợp 2: Temperature cao
+    VD: T=2.0
+
+Khi temperature tăng:
+    Sự khác biệt giữa các logits giảm
+    Các token ít có khả năng xuất hiện hơn được tăng xác suất tương đối
+    Đầu ra có xu hướng đa dạng và khó dự đoán hơn
+
+7.3 So sánh các mức Temperature
+Temperature	    Đặc điểm	        Ứng dụng
+0 – thấp	    Ít ngẫu nhiên	    Classification, extraction
+0.2 – 0.4	    Tương đối ổn định	Q&A, coding
+0.5 – 0.7	    Cân bằng	        Chatbot
+0.8 – 1.0	    Đa dạng hơn	        Brainstorming
+Trên 1.0	    Ngẫu nhiên hơn	    Creative generation
+
+Các mức trên chỉ là khái niệm tham khảo, không phải quy chuẩn chung. Hành vi còn phụ thuộc vào Model và API.
+
+Temperature thấp không đồng nghĩa với độ chính xác cao hơn. Nó chỉ làm thay đổi cách lấy mẫu token. Nếu kiến thức của mô hình sai, Temperature thấp vẫn có thể tạo ra câu trả lời sai.
+
+7.4. Tự thử nghiệm Temperature
+Giả sử bạn xây dựng ứng dụng AI tạo tên sản phẩm.
+
+Prompt:
+    Generate 5 creative names for an AI-powered learning platform.
+
+Hãy hình dung sự khác biệt:
+- Temperature 0.1: Kết quả có xu hướng quen thuộc và ít biến động.
+- Temperature 0.7: Kết quả có thể đa dạng hơn.
+- Temperature 1.2: Kết quả có thể sáng tạo và bất ngờ hơn, nhưng cũng dễ thiếu nhất quán.
+
+Temperature không trực tiếp điều khiển độ dài hoặc mức độ thông minh của câu trả lời.
+
+Tóm tắt:
+    Temperature không trực tiếp điều khiển độ dài hoặc mức độ thông minh của câu trả lời.
+    Temperature thấp làm phân phối xác suất sắc nét hơn.
+    Temperature không sửa kiến thức sai và không đảm bảo factual accuracy.
+
+8. Sampling Strategies - Top-K và Top-P Sampling
+Hai kỹ thuật quan trọng khác trong quá trình sinh văn bản của LLM:
+    Top-K Sampling
+    Top-P Sampling (Nucleus Sampling)
+
+Để hiểu 2 kỹ thuật này, trước tiên cần nhớ lại 1 nguyên lý:
+    LLM sinh văn bản bằng cách dự đoán và lựa chọn token tiếp theo dựa trên phân phối xác suất.
+
+8.1 Sampling là gì?
+Sampling (lấy mẫu) là quá trình lựa chọn token tiếp theo từ một phân phối xác suất.
+
+Ví dụ, giả sử LLM cần hoàn thành câu:
+    The sky is ...
+
+    Mô hình dự đoán:
+    Token	    Probability
+    blue	    50%
+    cloudy	    25%
+    clear	    15%
+    beautiful	7%
+    banana	    3%
+
+Có 2 cách lựa chọn cơ bản:
+- Gready Decoding
+    Luôn chọn token có xác suất cao nhất.
+Trong ví dụ trên:
+    Next Token = blue
+
+- Sampling
+    Lựa chọn token dựa trên phân phối xác suất.
+
+Ví dụ:
+    - blue có 50% cơ hội được chọn.
+    - cloudy có 25% cơ hội.
+    - clear có 15% cơ hội.
+
+Vì vậy, nếu thực hiện nhiều lần với cùng điều kiện, mô hình có tể tạo ra những kết quả khác nhau.
+Lưu ý: Sampling không có nghĩa là lựa chọn hoàn toàn ngẫu nhiên. Xác suất của từng token quyết định mức độ có khả năng được chọn.
+
+8.2 Top-K Sampling
+Top-K là gì?
+Top-K Sampling là kỹ thuật chỉ giữ lại K token có xác suất cao nhất, loại bỏ những token còn lại trước khi thực hiện sampling.
+
+Giả sử K=3
+Top-K sẽ giữ lại 3 token:
+    blue: 50%
+    cloudy: 25%
+    clear: 15%
+
+Hai token còn lại bị loại bỏ.
+
+Điều gì xảy ra với xác suất?
+Sau khi loại bỏ các token ngoài Top-K, chúng ta phải chuẩn hóa lại xác suất.
+
+Như vậy:
+    Top-K giới hạn số lượng token được phép lựa chọn
+    Các token được giữ lại có xác suất mới sau khi chuẩn hóa
+    Token bị loại bỏ có xác suất bằng 0 trong bước Sampling này
+
+Ý nghĩa của K:
+K	    Hành vi
+K = 1	Chỉ còn token có xác suất cao nhất
+K = 3	Chỉ lựa chọn trong 3 token tốt nhất
+K = 10	Lựa chọn trong 10 token tốt nhất
+K lớn	Nhiều token được phép tham gia hơn
+
+Nếu K = 1, Top-K Sampling trở thành lựa chọn token có xác suất cao nhất (Greedy Decoding), giả sử không có các cơ chế khác can thiệp.
+
+8.3 Top-P Sampling (Nucleus Sampling)
+Top-K có 1 hạn chế: K là một con số cố định
+Ví dụ:
+- Có lúc chỉ 2 token thực sự hợp lý.
+- Có lúc 20 token đều có khả năng phù hợp.
+Nếu luôn sử dụng K = 10 thì không phải lúc nào cũng tối ưu.
+
+Đó là lý do Top-P được sử dụng.
+
+Top-P là gì?
+Top-P Sampling là kỹ thuật lựa chọn tập hợp token nhỏ nhất có tổng xác suất tích lũy đạt ít nhất một ngưỡng P nhất định.
+
+P thường được gọi là Cumulative Probability Threshold.
+
+Ví dụ:
+    Giả sử phân phối xác suất:
+    Token	    Probability	    Cumulative Probability
+    blue	    50%	            50%
+    cloudy	    25%	            75%
+    clear	    15%	            90%
+    beautiful	7%	            97%
+    banana	    3%	            100%
+
+
+Giả sử: 
+    P=0.8
+
+Chúng ta cần tìm tập hợp token có tổng xác suất tích lũy đạt ít nhất 80%.
+Sau đó chuẩn hóa lại xác suất và thực hiện sampling.
+
+Điểm khác biệt: Top-P không cố định số lượng token. Số lượng token được giữ lại phụ thuộc vào phân phối xác suất tại thời điểm đó.
+
+Lưu ý: Top-P giữ tập hợp nhỏ nhất đạt hoặc vượt ngưỡng P, vì vậy tổng xác suất sau khi lọc có thể lớn hơn P.
+
+Tại sao Top-P linh hoạt hơn Top-K?
+Hãy xem hai trường hợp:
+
+Trường hợp A – Phân phối xác suất tập trung
+Trường hợp B – Phân phối xác suất phân tán
+
+Như vậy:
+- Phân phối tập trung → Top-P giữ ít token.
+- Phân phối phân tán → Top-P giữ nhiều token.
+Đây chính là ưu điểm của Nucleus Sampling.
+
+8.4 Temperature, Top-K và Top-P phối hợp như thế nào?
+Ba tham số có vai trò khác nhau:
+    Temperature: 
+        điều chỉnh phân phối xác suất thông qua logits trước sampling
+        làm phân phối xác suất tập trung hơn hoặc đồng đều hơn
+    
+    Top-K
+        Giới hạn số lượng Token
+        chỉ cho phép K token có xác suất cao nhất tham gia Sampling
+    
+    Top-P
+        Giới hạn tổng xác suất tích lũy.
+        Chỉ giữ tập hợp token đủ để đạt ngưỡng P
+
