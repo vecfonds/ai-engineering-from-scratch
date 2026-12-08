@@ -596,3 +596,147 @@ Cách hạn chế vấn đề này:
 
 Liên hệ với RAG: Đây là một trong những lý do RAG thường truy xuất một số đoạn tài liệu liên quan thay vì đưa toàn bộ Knowledge Base vào Prompt.
 
+
+10. Prompt Patterns - Các mẫu thiết kế Prompt
+
+10.1 Persona Pattern - Mẫu xác định nhân cách / vai trò
+Persona Pattern là kỹ thuật thiết lập vai trò, kinh nghiệm và phong cách giao tiếp cho LLM.
+
+Cấu trúc:
+    You are [specific role] with [specific experience].
+
+    Your communication style is [adjective, adjective].
+
+    You prioritize [X] over [Y].
+
+Ví dụ:
+    You are a senior Java backend engineer
+    with 10 years of experience in banking systems.
+
+    Your communication style is:
+    - Clear
+    - Technical
+    - Practical
+
+    You prioritize:
+    - Code quality over quick hacks.
+    - Security over convenience.
+    - Maintainability over unnecessary complexity.
+
+
+Ở đây, chúng ta định nghĩa:
+Thành phần	    Ý nghĩa
+Role	        Senior Java Backend Engineer
+Experience	    Banking Systems
+Style	        Clear, Technical, Practical
+Priority	    Security, Maintainability
+
+
+Ứng dụng thực tế
+Giả sử bạn xây dựng AI Code Reviewer.
+
+Bạn có thể thiết lập Persona:
+    You are a senior Java code reviewer.
+
+    You specialize in:
+    - Java 21
+    - Spring Boot
+    - PostgreSQL
+    - Microservices
+
+    Prioritize:
+    - Security
+    - Performance
+    - Maintainability
+    - SOLID principles
+
+Khi người dùng gửi code, LLM sẽ sử dụng những chỉ dẫn này để định hướng quá trình review.
+
+Điểm cần nhớ: Persona Pattern chính là phiên bản có cấu trúc và khả năng tái sử dụng của Role Prompting mà chúng ta đã học ở phần 3.
+
+10.2 Template Pattern - Mẫu điền thông tin
+Template Pattern yêu cầu LLM trích xuất hoặc xử lý thông tin rồi điền vào 1 cấu trúc có sẵn.
+
+Tại sao cần Template Pattern?
+Trong ứng dụng thực tế, dữ liệu đầu vào thường không có cấu trúc thống nhất.
+
+Ví dụ:
+- CV có nhiều định dạng.
+- Email có nhiều cách viết.
+- Nội dung phản hồi khách hàng không đồng nhất.
+- Tài liệu doanh nghiệp có cấu trúc khác nhau.
+
+Template Pattern giúp chuẩn hóa dữ liệu thành một cấu trúc thống nhất.
+
+Trong hệ thống production, nên kết hợp Template Pattern với JSON Schema hoặc Structured Outputs nếu cần dữ liệu có cấu trúc ổn định.
+
+10.3 Meta-Prompt Pattern - Prompt tạo Prompt
+yêu cầu LLM thiết kế 1 Prompt khác để thực hiện nhiệm vụ đó.
+
+VD:
+    I want you to write a prompt for an LLM
+    that will analyze Java code for security vulnerabilities.
+
+    The prompt should include:
+    - A specific role.
+    - Clear instructions.
+    - Constraints.
+    - Output format.
+    - Examples.
+
+    Optimize for accuracy and completeness.
+
+    Target model: GPT.
+
+Khi nào sử dụng Meta-Prompt?
+    - Tạo Prompt cho nhiều chức năng AI.
+    - Tự động hóa quá trình thiết kế Prompt.
+    - Tạo Prompt theo từng loại model.
+    - Xây dựng Prompt Library.
+
+Tuy nhiên, Prompt do LLM tạo ra vẫn cần được kiểm thử và đánh giá. Không nên mặc định rằng LLM tự tạo Prompt sẽ luôn tốt.
+
+10.4 Chain-of-Throught Pattern - Mẫu suy luận theo từng bước
+Chain-of-Throught (CoT) là kỹ thuật khuyến khích LLM xử lý một vấn đề phức tạp thông qua các bước hoặc các giai đoạn trung gian thay vì chỉ yêu cầu đưa ra đáp án ngay lập tức.
+
+Tại sao kỹ thuật này hữu ích?
+Với những bài toán phức tạp, việc chia nhiệm vụ thành các bước giúp mô hình tập trung vào từng phần và giảm khả năng bỏ sót yêu cầu.
+
+Ví dụ ứng dụng:
+- Giải bài toán toán học.
+- Phân tích dữ liệu.
+- Debug code.
+- Phân tích nghiệp vụ.
+- Lập kế hoạch cho AI Agent.
+
+Lưu ý quan trọng: Yêu cầu LLM trình bày từng bước không đảm bảo các bước đó phản ánh chính xác quá trình suy luận nội bộ của mô hình. Với các bài toán cần độ chính xác cao, nên sử dụng công cụ tính toán, kiểm chứng và các bước validation thay vì chỉ dựa vào lời giải thích của LLM.
+
+10.5 Few-Shot Pattern - Cung cấp ví dụ mẫu
+Few-Shot Prompting là kỹ thuật cung cấp 1 số ví dụ đầu vào và đầu ra để LLM học theo mẫu trong chính request hiện tại.
+
+Đây là kỹ thuật rất quan trọng khi xây dựng ứng dụng LLM.
+
+Zero-Shot, One-Shot và Few-Shot
+Kỹ thuật	Số ví dụ
+Zero-Shot	0
+One-Shot	1
+Few-Shot	Một vài ví dụ
+
+
+Tại sao Few-Shot hiệu quả?
+Ví dụ giúp mô hình hiểu:
+    nhiệm vụ cần thực hiện
+    cách phân loại
+    cấu trúc đầu ra
+    quy tắc xử lý các trường hợp tương tự
+Thay vì chỉ mô tả bằng ngôn ngữ, chúng ta đưa ra ví dụ cụ thể.
+
+Khi nào nên sử dụng?
+    Classification
+    Information Extraction
+    Text Transformation
+    Data Normalization
+    Structured Output
+
+Một lưu ý: Ví dụ cần đa dạng và đại diện cho các trường hợp thực tế. Ví dụ sai hoặc thiếu nhất quán có thể khiến LLM học theo mẫu sai.
+
