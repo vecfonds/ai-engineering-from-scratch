@@ -740,3 +740,131 @@ Khi nào nên sử dụng?
 
 Một lưu ý: Ví dụ cần đa dạng và đại diện cho các trường hợp thực tế. Ví dụ sai hoặc thiếu nhất quán có thể khiến LLM học theo mẫu sai.
 
+10.6 Guardrail Pattern - thiết lập quy tắc bảo vệ
+Guardrail Pattern là cách thiết kế prompt để giới hạn những gì LLM được phép làm, không được phép làm và cách xử lý khi gặp yêu cầu nằm ngoài phạm vi
+
+Nói đơn giản:
+    Prompt thông thường hướng dẫn AI nên làm gì
+    Guardrail hướng dẫn AI được phép làm gì và không được phép làm gì
+
+VD: Giả sử chúng ta xây dựng AI Tutor cho dự án PkKemis, chuyên hỗ trợ học sinh lớp 12 học Hóa học.
+You are a Chemistry tutor for Vietnamese grade-12 students.
+
+Rules:
+    1. Only answer questions related to Chemistry.
+    2. Focus on the Vietnamese grade-12 Chemistry curriculum.
+    3. Do not invent chemical formulas, reactions, or scientific facts.
+    4. If you are uncertain, explicitly state that you are uncertain.
+    5. When students ask for homework answers, explain the solution step by step.
+    6. If a question is outside your scope, politely explain that you can only help with Chemistry.
+
+Guardrail hoạt động như thế nào?
+Có thể chia Guardrails thành 4 nhóm:
+
+Nhóm	    Mục đích	                        Ví dụ
+Scope	    Giới hạn phạm vi	                Chỉ trả lời Hóa học
+Content	    Kiểm soát nội dung	                Không bịa công thức
+Behavior	Kiểm soát hành vi	                Giải thích thay vì chỉ đưa đáp án
+Fallback	Xử lý trường hợp không phù hợp	    Từ chối lịch sự khi ngoài phạm vi
+
+
+Trong production, nên kết hợp nhiều lớp: 
+Defense in Depth – Bảo vệ nhiều lớp
+    1. Input Validation
+    Kiểm tra dữ liệu người dùng gửi vào
+
+    2. Prompt Guardrails
+    Đặt giới hạn hành vi trong system prompt
+
+    3. Output Validation
+    Kiểm tra kết quả trước khi trả về người dùng
+
+    4. Application-level Authorization
+    Backend quyết định quyền truy cập và hành động được phép
+
+Backend phải kiểm tra quyền truy cập trước khi cung cấp dữ liệu cho AI. Không được để LLM tự quyết định quyền truy cập vào dữ liệu nhạy cảm.
+
+Ghi nhớ: Prompt Guardrails kiểm soát hành vi của model; Backend Security mới là nơi thực thi các quyền hạn thực sự.
+
+10.7 Decomposition Pattern - chia nhỏ nhiệm vụ
+Decomposition là kỹ thuật chia 1 nhiệm vụ phức tạp thành nhiều nhiệm vụ nhỏ hơn, sau đó xử lý từng nhiệm vụ và kết hợp kết quả.
+
+VD:
+    Analyze this student's Chemistry performance
+    and create a personalized learning plan.
+
+Đây là một nhiệm vụ khá phức tạp. Model phải:
+    1. Phân tích kết quả học tập.
+    2. Xác định kiến thức học sinh còn yếu.
+    3. Xác định nguyên nhân có thể dẫn đến kết quả đó.
+    4. Xây dựng kế hoạch học tập.
+    5. Đề xuất bài tập phù hợp.
+
+Thay vì yêu cầu xử lý tất cả trong một lần, chúng ta chia nhỏ:
+Decomposition Workflow
+
+    Task 1 – Analyze Performance
+    Phân tích kết quả học tập.
+
+    Task 2 – Identify Weaknesses
+    Xác định những chủ đề học sinh chưa nắm vững.
+
+    Task 3 – Generate Learning Plan
+    Tạo kế hoạch học tập dựa trên kết quả phân tích.
+
+    Final Result
+    Kế hoạch học tập cá nhân hóa.
+
+Decomposition có giống Chain-of-Thought không?
+Hai khái niệm có liên quan nhưng không giống nhau.
+Decomposition	                            Chain-of-Thought
+Chia nhiệm vụ thành các tác vụ nhỏ	        Hướng dẫn model xử lý một vấn đề theo các bước
+Có thể gọi LLM nhiều lần	                Có thể chỉ cần một lần gọi
+Các bước có thể được thực thi riêng biệt	Các bước có thể nằm trong cùng một lần sinh
+Có thể kiểm tra kết quả từng bước	        Không nhất thiết có đầu ra trung gian độc lập
+
+Ví dụ:
+- Chain-of-Thought: Giải một bài toán bằng cách yêu cầu model trình bày các bước giải thích.
+- Decomposition: Gọi LLM lần 1 để phân tích đề, lần 2 để giải, lần 3 để kiểm tra đáp án.
+Trong AI Engineering, Decomposition thường hữu ích khi xây dựng workflow có nhiều bước, cần kiểm tra kết quả trung gian hoặc sử dụng nhiều công cụ.
+
+Lưu ý: Chia nhỏ quá mức có thể làm tăng latency, chi phí token và số lần gọi API. Không phải nhiệm vụ nào cũng cần Decomposition.
+
+10.8 Critique Pattern - tự đánh giá và cải thiện đầu ra
+Critique Pattern là kỹ thuật yêu cầu LLM đánh giá 1 kết quả đã tạo ra, xác định những điểm chưa tốt và đề xuất hoặc thực hiện chỉnh sửa.
+
+Quy trình Generate → Critique → Revise
+    1. Generate
+    LLM tạo câu trả lời ban đầu
+
+    2. Critique
+    LLM đánh giá theo tiêu chí cụ thể
+
+    3. Revise
+    LLM chỉnh sửa kết quả dựa trên đánh giá
+
+    Final Output
+    Kết quả đã được cải thiện
+
+Điểm đáng chú ý: Ở đây chúng ta gọi LLM 3 lần thay vì 1 lần.
+
+Điều này có thể tăng chất lượng đầu ra, nhưng cũng làm tăng:
+- API cost.
+- Latency.
+- Token consumption.
+Vì vậy, chỉ nên sử dụng khi chất lượng đầu ra quan trọng hơn chi phí và thời gian phản hồi.
+
+Self-Critique có đáng tin cậy không?
+Không phải lúc nào cũng đáng tin cậy.
+
+Ví dụ, LLM tạo ra một công thức hóa học sai. Sau đó, chính LLM đó đánh giá công thức và kết luận rằng nó đúng.
+
+Đây là một vấn đề quan trọng: Model có thể không nhận ra lỗi của chính mình.
+
+Một số cách cải thiện:
+Phương pháp	            Cách hoạt động
+Explicit Criteria	    Đưa tiêu chí đánh giá cụ thể
+Reference-based	        So sánh với đáp án hoặc tài liệu chuẩn
+Rule-based Validation	Dùng code kiểm tra các điều kiện xác định
+Different Evaluator	    Dùng model hoặc hệ thống đánh giá khác
+Human Review	        Con người kiểm tra những kết quả quan trọng
