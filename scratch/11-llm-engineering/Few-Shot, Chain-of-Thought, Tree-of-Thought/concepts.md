@@ -43,3 +43,57 @@ Khi nào sử dụng?
 
 Lưu ý: Few-Shot không phải fine-tuning. Bạn không cập nhật trọng số của model. Bạn chỉ đưa ví dụ vào Context Window để model sử dụng trong lần inference đó.
 
+3. Example Selection - cách chọn ví dụ Few-Shot
+Không phải cứ cung cấp nhiều ví dụ là kết quả sẽ tốt hơn.
+
+Giả sử bạn xây dựng AI phân loại câu hỏi của khách hàng cho hệ thống Banking.
+
+Có 3 nhóm:
+    - PAYMENT: Câu hỏi về thanh toán.
+    - ACCOUNT: Câu hỏi về tài khoản.
+    - CARD: Câu hỏi về thẻ ngân hàng.
+
+Người dùng nhập:
+    I cannot withdraw money from my account using my debit card.
+
+Bạn cần chọn các ví dụ để LLM hiểu cách phân loại.
+
+3.1 Semantic Similarity - độ tương đồng ngữ nghĩa
+Chọn những ví dụ có ý nghĩa gần với câu hỏi đầu vào.
+
+VD:
+Example	    Nội dung	                    Label
+1	        My debit card is not working	CARD
+2	        I cannot transfer money	        PAYMENT
+3	        How can I reset my password?	ACCOUNT
+4	        My card was declined at ATM	    CARD
+5	        How do I check my balance?	    ACCOUNT
+
+Trong hệ thống thực tế, bạn có thể dùng Embedding để chuyển câu hỏi thành vector, sau đó tìm những ví dụ gần nhất bằng Cosine Similarity.
+                        A.B
+    Similarity(A,B)=-----------
+                    ||A|| ||B||
+
+Trong đó:
+    A: Vector của câu hỏi người dùng
+    B: vector của 1 ví dụ
+    Kết quả càng gần 1 thì 2 vector càng cùng hướng
+
+Đây chính là nền tảng của Semantic Example Selection
+
+3.2 Label Diversity - Đa dạng nhãn
+Không nên chỉ cung cấp những ví dụ thuộc 1 nhãn.
+
+3.3 Difficulty Matching - tương đồng về độ khó
+Ví dụ cũng nên có độ phức tạp tương đương với dữ liệu thực tế.
+Nếu đầu vào là 1 câu hỏi phức tạp có nhiều vấn đề, không nên chỉ sử dụng những ví dụ cực kỳ đơn giản.
+
+3.4 Nên sử dụng bao nhiêu examples?
+- Dưới 3: Có thể chưa đủ thông tin để nhận diện pattern.
+- 3–5: Là điểm khởi đầu hợp lý cho nhiều tác vụ.
+- Trên 5: Có thể xuất hiện diminishing returns (lợi ích tăng thêm giảm dần).
+
+Đây không phải quy tắc cố định. Số lượng tối ưu cần được kiểm tra bằng thực nghiệm.
+
+Điểm quan trọng: Chất lượng ví dụ thường quan trọng hơn số lượng ví dụ.
+
