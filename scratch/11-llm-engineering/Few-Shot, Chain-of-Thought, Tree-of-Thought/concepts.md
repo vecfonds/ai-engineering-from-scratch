@@ -97,3 +97,37 @@ Nếu đầu vào là 1 câu hỏi phức tạp có nhiều vấn đề, không 
 
 Điểm quan trọng: Chất lượng ví dụ thường quan trọng hơn số lượng ví dụ.
 
+4. Chain-of-Thought (CoT)
+4.1 CoT là gì?
+Chain-of-Thought là kỹ thuật prompting nhằm khuyến khích LLM xử lý 1 bài toán thông qua các bước trung gian thay vì chỉ đưa ra kết quả cuối cùng.
+
+4.2 Tại sao CoT có thể cải thiện kết quả?
+LLM hoạt động bằng cách dự đoán token tiếp theo dựa trên Context hiện tại.
+Khi sử dụng CoT, các token trung gian được sinh ra sẽ trở thành 1 phần Context cho những token tiếp theo.
+
+Mỗi bước tạo thêm thông tin để model tiếp tục xử lý.
+
+Có thể hiểu CoT như việc cho LLM 1 tờ giấy nháp để giải quyết bài toán nhiều bước.
+
+Lưu ý: Đây là cách giải thích trực quan về cơ chế tính toán qua token, không có nghĩa mọi bước suy luận được sinh ra đều đúng hoặc phản ánh chính xác quá trình xử lý nội bộ của model.
+
+4.3 Hai loại CoT
+A. Zero-Shot CoT
+Không cần cung cấp ví dụ. Chỉ cần thêm câu kích hoạt:
+    Let's think step by step.
+
+B. Few-Shot CoT
+Cung cấp ví dụ kèm theo các bước giải thích.
+Khác biệt chính: Few-Shot CoT cho LLM thấy cả ví dụ lẫn cách trình bày quá trình giải quyết.
+
+4.4. Khi nào không nên dùng CoT?
+- Câu hỏi đơn giản: Thủ đô của Pháp là gì?
+- Phân loại một câu đơn giản.
+- Tác vụ yêu cầu phản hồi nhanh.
+- Tác vụ có hàng nghìn request mỗi giây mà không cần suy luận phức tạp.
+
+Vì CoT có thể làm tăng số lượng output token, latency và chi phí.
+
+Lưu ý với Reasoning Models: Những model có khả năng suy luận tích hợp đã thực hiện reasoning nội bộ. Không nhất thiết phải thêm câu Let's think step by step vào mọi prompt. Bạn nên tập trung vào việc xác định nhiệm vụ, cung cấp dữ liệu, ràng buộc và định dạng kết quả.
+
+
