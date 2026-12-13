@@ -187,3 +187,37 @@ không phù hợp với tác vụ đơn giản vì mỗi nhánh có thể cần 
 
 Một số bài toán có không gian tìm kiếm rộng, khám phá nheieuf nhánh có thể hiệu quả hơn 1 chuỗi suy luận tuyến tính.
 
+
+7. ReAct - Reasoning + Acting
+7.1 ReAct là gì?
+ReAct = Reasoning + Acting
+Thay vì chỉ suy luận và đưa ra câu trả lời, LLM có thể thực hiện hành động thông qua Tools.
+
+VD: người dùng hỏi:
+    What is the population of the country where the Eiffel Tower is located?
+
+LLM cần:
+    1. Xác định Eiffel Tower nằm ở quốc gia nào
+    2. tìm kiếm thông tin
+    3. nhận kết quả từ công cụ
+    4. tiếp tục xử lý
+    5. trả lời người dùng
+
+
+7.2 Thought - Action - Observation
+Thought: tôi cần xác định quốc gia có Eiffel Tower
+Action: Gọi Search Tool để tìm Eiffel Tower location
+Observation: Tool trả về: Paris, France
+Thought: đã biết quốc gia là France. Bây giờ cần tìm dân số
+Action + Observation: gọi công cụ tìm dân số France và nhận kết quả
+Final Answer: trả lời người dùng dựa trên dữ liệu đã thu thập
+
+7.3 ReAct khác CoT như thế nào?
+CoT	                                ReAct
+Suy luận theo các bước	            Suy luận và hành động
+Không bắt buộc dùng Tools	        Có thể gọi Tools
+Dựa vào thông tin trong Context	    Có thể lấy dữ liệu bên ngoài
+Giải toán, phân tích	            Search, API, Database, Calculator
+
+ReAct không phải một framework. Nó là một pattern thiết kế cách LLM phối hợp giữa suy luận và sử dụng công cụ.
+
