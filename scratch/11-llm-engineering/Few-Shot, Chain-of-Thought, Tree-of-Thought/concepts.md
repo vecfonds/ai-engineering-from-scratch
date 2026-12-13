@@ -149,3 +149,41 @@ Temperature được sử dụng để tạo ra sự đa dạng giữa các lầ
     Temperature=0.7: có nhiều khả năng tạo ra các hướng trả lời khác nhau
     Temperature quá cao: Output có thể thiếu ổn định
 
+6. Tree-of-Thought (ToT)
+6.1 ToT là gì?
+Chain-of-Thought đi theo 1 hướng suy luận tuần tự.
+Tree-of-Thought mở rộng ý tưởng này bằng cách cho LLM khám phá nhiều hướng giải quyết khác nhau, đánh giá từng hướng và tiếp tục phát triển những hướng có tiềm năng.
+
+6.2 Ba thành phần của Tree-of-Thought
+- Thought Generation - tạo các hướng suy luận
+LLM tạo ra nhiều phương pháp giải quyết.
+VD: bạn muốn xây dựng 1 ứng dụng học TA.
+LLM đề xuất:
+    A: Flashcard Learning
+    B: AI Conversation
+    C: IELTS Practice System
+
+- State Evaluation - đánh giá các hướng
+LLM hoặc bộ đánh giá khác chấm điểm từng phương án.
+Ví dụ:
+Ý tưởng	        Điểm
+Flashcard	    0.6
+AI Conversation	0.9
+IELTS Practice	0.8
+
+- Search Algorithm - thuật toán tìm kiếm
+Tiếp tục mở rộng các nhánh có điểm tốt, loại bỏ các nhánh không tiềm năng.
+Hai phương pháp phổ biến:
+    BFS (Breadth-First Search): tìm kiếm theo chiều rộng
+    DFS (Depth-First Search): tìm kiếm theo chiều sâu
+
+6.3 Khi nào sử dụng ToT?
+phù hợp với:
+    Planning: lập kế hoạch phức tạp
+    Puzzle Solving: giải câu đố
+    Creative Problem Solving: giải quyết vấn dề sáng tạo có nhiều ràng buộc
+
+không phù hợp với tác vụ đơn giản vì mỗi nhánh có thể cần thêm 1 lần gọi LLM.
+
+Một số bài toán có không gian tìm kiếm rộng, khám phá nheieuf nhánh có thể hiệu quả hơn 1 chuỗi suy luận tuyến tính.
+
