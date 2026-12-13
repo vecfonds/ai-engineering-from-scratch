@@ -130,4 +130,22 @@ Vì CoT có thể làm tăng số lượng output token, latency và chi phí.
 
 Lưu ý với Reasoning Models: Những model có khả năng suy luận tích hợp đã thực hiện reasoning nội bộ. Không nhất thiết phải thêm câu Let's think step by step vào mọi prompt. Bạn nên tập trung vào việc xác định nhiệm vụ, cung cấp dữ liệu, ràng buộc và định dạng kết quả.
 
+5. Self-Consistency - nhiều hướng suy luận, một kết quả
+5.1 Vấn đề của CoT
+CoT có 1 hạn chế: nếu model suy luận sai ở 1 bước, những bước tiếp theo có thể tiếp tục dựa trên giả định sai đó.
+
+5.2 Self-Consistency hoạt động như nào?
+Quy trình:
+    1. Nhận bài toán đầu vào
+    2. gửi cùng 1 Prompt nhiều lần đến LLM
+    3. Sử dụng Temperature lớn hơn 0 để tạo ra những hướng suy luận khác nhau
+    4. Trích xuất câu trả lời cuối cùng của mỗi lần
+    5. Đếm số phiếu của từng đáp án
+    6. Chọn đáp án có số phiếu cao nhất
+
+5.3 Temperature có vai trò gì?
+Temperature được sử dụng để tạo ra sự đa dạng giữa các lần sinh output.
+    Temperature=0: output thường ít biến động hơn
+    Temperature=0.7: có nhiều khả năng tạo ra các hướng trả lời khác nhau
+    Temperature quá cao: Output có thể thiếu ổn định
 
