@@ -221,3 +221,112 @@ Giải toán, phân tích	            Search, API, Database, Calculator
 
 ReAct không phải một framework. Nó là một pattern thiết kế cách LLM phối hợp giữa suy luận và sử dụng công cụ.
 
+
+8. Structured Prompting
+Khi prompt ngày càng phức tạp, bạn cần tổ chức nội dung thành các phần rõ ràng.
+Có 3 cách phổ biến
+
+8.1 XML Tags
+    <context>
+    You are reviewing a pull request.
+    The codebase uses TypeScript and React.
+    </context>
+
+    <task>
+    Review the code for bugs and security issues.
+    </task>
+
+    <code>
+    {code_content}
+    </code>
+
+    <output_format>
+    List each issue with:
+    - File
+    - Line
+    - Severity
+    - Description
+    </output_format>
+
+Mục đích:
+    Phân biệt Context và Task
+    phân biệt Input và Output Format
+    giúp model hiểu ranh giới giữa các thành phần
+
+8.2 Markdown Headers
+    ## Role
+    Senior Backend Engineer.
+
+    ## Task
+    Review this API endpoint.
+
+    ## Input
+    {api_code}
+
+    ## Rules
+    - Focus on security vulnerabilities.
+    - Identify potential bugs.
+    - Suggest remediation.
+
+8.3 Delimiters
+    ---INPUT---
+    {user_text}
+    ---END INPUT---
+
+    ---INSTRUCTIONS---
+    Summarize the input in 3 bullet points.
+    ---END INSTRUCTIONS---
+
+Cả 3 cacshy đều giúp tổ chức Prompt. Không có 1 định dạng nào luôn tốt nhất trong mọi model và mọi tác vụ.
+
+
+9. Prompt Chaining
+9.1 Prompt Chaining là gì?
+Đây là kỹ thuật chia 1 nhiệm vụ phức tạp thành nhiều Prompt liên tiếp.
+Output của Prompt trước trở thành input của Prompt tiếp theo.
+
+Ví dụ: Xây dựng AI phân tích CV và đề xuất công việc.
+Input: CV của ứng viên
+
+Prompt 1 – Information Extraction
+Trích xuất kỹ năng, kinh nghiệm, học vấn.
+
+Prompt 2 – Candidate Analysis
+Phân tích điểm mạnh, điểm yếu và mức độ phù hợp.
+
+Prompt 3 – Job Recommendation
+Đề xuất các vị trí phù hợp.
+
+Final Output
+Danh sách công việc phù hợp cùng lý do.
+
+9.2 Tại sao cần Prompt Chaining?
+- mỗi bước có nhiệm vụ nhỏ và rõ ràng
+- có thể kiểm tra output sau từng bước
+- có thể sử dụng model khác nhau cho từng bước
+- dễ debug khi kết quả không chính xác
+
+VD:
+    Model rẻ xử lý extraction
+    Model mạnh xử lý Analysis
+    Model phù hợp xử lý Recommendation
+
+Đây là một kỹ thuật rất hữu ích khi xây LLM Application trong thực tế.
+
+
+Tổng hợp các kỹ thuật
+Kỹ thuật	            Ý tưởng chính	                Trường hợp sử dụng
+Zero-Shot	            Chỉ đưa yêu cầu	                Tác vụ đơn giản
+Few-Shot	            Cung cấp ví dụ	                Classification, Extraction
+CoT	                    Suy luận nhiều bước	            Bài toán phức tạp
+Self-Consistency	    Nhiều lần suy luận, bỏ phiếu	Tăng độ ổn định
+ToT	                    Khám phá nhiều nhánh	        Planning, Puzzle
+ReAct	                Suy luận và sử dụng Tools	    AI Agents
+Structured Prompting	Tổ chức Prompt	                Prompt phức tạp
+Prompt Chaining	        Chia nhiệm vụ thành chuỗi	    Workflow nhiều bước
+
+Few-Shot cung cấp demonstrations (ví dụ mẫu) ngay trong Prompt. Không cần Fine-tuning.
+Self-Consistency lấy mẫu nhiều reasoning paths rồi dùng Majority Voting trên các đáp án.
+CoT là suy luận tuyến tính; ToT tạo, đánh giá và mở rộng nhiều nhánh.
+ReAct kết hợp suy luận với hành động như gọi Search, Calculator hoặc API.
+Đây là cơ chế cốt lõi của Prompt Chaining: output của một prompt trở thành input cho prompt tiếp theo.
