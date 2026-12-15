@@ -352,3 +352,19 @@ Tiếp tục sinh token: cho đến khi hoàn thành output
 5.2 Token Masking - cơ chế loại bỏ token
 Token masking không làm cho model thông minh hơn. Nó chỉ giới hạn những gì model được phép sinh ra.
 
+6. Grammar-based Decoding
+Một phương pháp khác để kiểm soát output.
+
+6.1 Grammar là gì?
+Grammar (ngữ pháp) trong lập trình là tập hợp quy tắc xác định cấu trúc hợp lệ của 1 ngôn ngữ.
+
+Ví dụ, JSON có những quy tắc:
+    - Object bắt đầu bằng { và kết thúc bằng }.
+    - Key phải được đặt trong dấu ".
+    - Key và value được phân tách bằng dấu :.
+    - Các cặp key-value được phân tách bằng dấu ,.
+
+6.2 Grammar kết hớp với Constrained Decoding
+Thay vì chỉ kiểm tra token có phải số hay không, hệ thống có thể sử dụng 1 tập hợp quy tắc để kiểm soát toàn bộ cấu trúc.
+Hệ thống theo dõi vị trí hiện tại trong grammar và chỉ cho phép các token phù hợp với vị trí đó.
+
