@@ -368,3 +368,41 @@ Ví dụ, JSON có những quy tắc:
 Thay vì chỉ kiểm tra token có phải số hay không, hệ thống có thể sử dụng 1 tập hợp quy tắc để kiểm soát toàn bộ cấu trúc.
 Hệ thống theo dõi vị trí hiện tại trong grammar và chỉ cho phép các token phù hợp với vị trí đó.
 
+7. Structured Outputs vs Function Calling
+7.1 Structured Outputs
+Mục tiêu: yêu cầu LLM trả về dữ liệu theo một cấu trúc xác định
+
+7.2 Function Calling (Tool Calling)
+Mục tiêu: cho phép LLM yêu cầu ứng dụng thực hiện 1 hành động qua 1 function/tool đã được cung cấp.
+
+7.3 So sánh
+
+Tiêu chí	            Structured Outputs	                Function Calling
+Mục đích	            Trả về dữ liệu có cấu trúc	        Yêu cầu thực hiện hành động
+Output	                JSON theo schema	                Tool call arguments
+Có gọi function không?	Không nhất thiết	                Có, nếu tool call được thực thi
+Ví dụ	                Extract thông tin	                Tra cứu thời tiết
+Ứng dụng	            Data extraction, classification	    AI Agents, tool use
+
+Function calling cũng thường sử dụng schema để định nghĩa arguments. Tuy nhiên, 1 tool call không đồng nghĩa với việc function đã được thực thi.
+
+LLM chỉ đề xuất hoặc phát ra yêu cầu gọi tool. Backend mới là thành phần thực thi function.
+
+8. Những vấn đề cần chú ý khi sử dụng Structured Outputs
+Structured Outputs không giải quyết tất cả vấn đề của LLM.
+
+Có bốn vấn đề bạn cần nhớ:
+Vấn đề	                Giải thích	                            Cách xử lý
+Hallucination	        Dữ liệu đúng schema nhưng sai nội dung	Đối chiếu nguồn
+Missing information	    Nguồn không cung cấp đủ thông tin	    Cho phép null
+Schema complexity	    Schema quá phức tạp	                    Thiết kế schema đơn giản
+Validation errors	    Dữ liệu không đáp ứng ràng buộc	        Validate và xử lý lỗi
+
+Tổng kết: Structured Outputs Architecture
+
+LLM Input: Prompt + User Data
+Structure Output Constraints: JSON Schema / Pydantic
+Constrained Generation: Grammar/token masking
+Structured Output: JSON matching the schema
+Application Validation & Processing: Business logic / Database / API
+
