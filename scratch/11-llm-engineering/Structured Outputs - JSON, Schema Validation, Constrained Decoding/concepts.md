@@ -328,3 +328,27 @@ Instructor              Kết nối LLM với Pydantic, hỗ trợ retry
 Lưu ý: Structured Outputs đảm bảo cấu trúc, không đảm bảo tính chính xác của thông tin. Dữ liệu vẫn đúng kiểu và đúng schema nhưng sai về nội dung.
 Đây là lý do bạn vẫn cần kiểm tra tính chính xác về mặt ngữ nghĩa và đối chiếu dữ liệu nguồn.
 
+5. Constrained Decoding - giới hạn quá trình sinh token
+LLM không tạo ra toàn bộ câu trả lời cùng 1 lúc. Nó sinh từ token một.
+
+Tại mỗi bước, model dự đoán xác suất của các token tiếp theo.
+Model lựa chọn token dựa trên xác suất và chiến lược decoding.
+
+Nhưng nếu chúng ta yêu cầu Output theo JSON schema, thì model không thể tùy ý sinh một đoạn văn bản.
+Nó phải tạo ra cấu trúc phù hợp với schema.
+Đây chính là mục đích của Constrained Decoding.
+
+5.1 Constrained Decoding hoạt động như thế nào?
+Constrained Decoding là kỹ thuật giới hạn tập hợp token mà model được phép lựa chọn tại mỗi bước sinh.
+Thay vì cho phép model chọn bất kỳ token nào, hệ thống sẽ xác định token nào hợp lệ dựa trên các ràng buộc.
+
+Quy trình:
+LLM dự đoán token tiếp theo: tạo xác suất cho các token
+Constraint Engine: kiểm tra các token có hợp lệ với schema không
+Token Masking: loại bỏ token không hợp lệ
+Chọn token hợp lệ: Sampling hoặc greedy decoding
+Tiếp tục sinh token: cho đến khi hoàn thành output
+
+5.2 Token Masking - cơ chế loại bỏ token
+Token masking không làm cho model thông minh hơn. Nó chỉ giới hạn những gì model được phép sinh ra.
+
