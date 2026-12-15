@@ -274,4 +274,57 @@ Bạn sẽ gặp Nested Objects rất nhiều khi xây dựng:
     - AI Chatbots.
     - API integrations.
 
+4. Pydantic - tạo Schema bằng Python
+Đây là phần cực kỳ quan trọng khi triển khai Structured Outputs trong ứng dụng thực tế.
+
+4.1 Pydantic là gì?
+Pydantic là thư viện Python dùng để định nghĩa, parse và validate dữ liệu dựa trên type annotations.
+Thay vì tự viết JSON Schema dài dòng, bạn có thể định nghĩa một Python class.
+
+VD:
+    from pydantic import BaseModel
+
+    class Product(BaseModel):
+        product: str
+        price: float
+        in_stock: bool
+
+Bạn vừa định nghĩa một cấu trúc dữ liệu có ba field:
+- product: string.
+- price: float.
+- in_stock: boolean.
+
+Pydantic có thể tạo JSON Schema từ class này.
+
+    print(Product.model_json_schema())
+
+Như vậy, Pydantic giúp bạn sử dụng Python class làm định nghĩa dữ liệu thay vì phải viết JSON Schema thủ công.
+
+4.2 Instructor là gì?
+Thư viện Instructor.
+Instructor giúp kết nối LLM với Pydantic để:
+    định nghĩa output bằng Pydantic model
+    gửi yêu cầu đến LLM
+    nhận dữ liệu có cấu trúc
+    Validate kết quả
+    Retry khi kết quả không hợp lệ, tùy cấu hình
+
+Có thể hình dung:
+    Pydantic Model: định nghĩa cấu trúc dữ liệu
+    LLM API + Instructor: yêu cầu LLM tạo dữ liệu theo cấu trúc
+    Pydantic Validaton: kiểm tra kiểu dữ liệu và các ràng buộc
+    Validated Python Object: ứng dụng sử dụng dữ liệu đã validate
+
+
+Tóm tắt:
+Structured Outputs      định dạng đầu ra của LLM
+JSON Mode               đảm bảo JSON hợp lệ về cú pháp
+Schema Mode             đảm baaor cấu trúc theo schema
+Constrained Decoding    giới hạn token khi sinh đầu ra
+JSON Schema             mô tả cấu trúc JSON
+Pydantic                Định nghĩa và validate dữ liệu Python
+Instructor              Kết nối LLM với Pydantic, hỗ trợ retry
+
+Lưu ý: Structured Outputs đảm bảo cấu trúc, không đảm bảo tính chính xác của thông tin. Dữ liệu vẫn đúng kiểu và đúng schema nhưng sai về nội dung.
+Đây là lý do bạn vẫn cần kiểm tra tính chính xác về mặt ngữ nghĩa và đối chiếu dữ liệu nguồn.
 
