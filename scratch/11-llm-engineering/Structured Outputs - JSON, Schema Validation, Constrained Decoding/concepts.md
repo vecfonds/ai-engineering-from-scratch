@@ -136,3 +136,142 @@ Sau dấu :, nếu schema yêu cầu price là number, model chỉ được phé
 Nhưng token không hợp lệ sẽ bị loại bỏ khỏi tập token có thể lựa chọn.
 Cơ chế này được gọi là Constrained Decoding.
 
+3. JSON Schema - ngôn ngữ định nghĩa cấu trúc dữ liệu
+3.1 JSON Schema là gì?
+JSON Schema là 1 tiêu chuẩn dùng để mô tả và kiểm tra cấu trúc của JSON.
+Nó giống như 1 bản thiết kế (blueprint) quy định JSON được phép chứa những dữ liệu gì.
+
+VD, bạn xây dựng ứng dụng quản lý sinh viên và muốn LLM trích xuất thông tin từ hồ sơ.
+Bạn muốn nhận kết quả:
+    {
+        "name": "Nguyen Van A",
+        "age": 22,
+        "gpa": 3.5,
+        "is_graduated": true
+    }
+
+Bạn có thể định nghĩa JSON Schema:
+    {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string"
+            },
+            "age": {
+                "type": "integer"
+            },
+            "gpa": {
+                "type": "number"
+            },
+            "is_graduated": {
+                "type": "boolean"
+            }
+        },
+        "required": [
+            "name",
+            "age",
+            "gpa",
+            "is_graduated"
+        ]
+    }
+
+3.2 Các thành phần quan trọng
+3.2.1 Type - kiểu dữ liệu
+Type	Ý nghĩa	        Ví dụ
+object	Đối tượng	    {"name": "A"}
+string	Chuỗi	        "Nguyen Van A"
+integer	Số nguyên	    22
+number	Số	            3.5
+boolean	Đúng/Sai	    true
+array	Mảng	        [1, 2, 3]
+null	Giá trị rỗng	null
+
+3.2.2 Properties - các thuộc tính
+Dùng để định nghĩa các field bên trong một object.
+
+3.2.3 required - các field bắt buộc.
+
+Lưu ý: trong JSON Schema nói chung, properties không tự động có nghĩa là bắt buộc. phải khai báo required riêng.
+
+3.2.4 enum - giới hạn giá trị được phép
+Giả sử bạn xây dựng hệ thống phân loại cảm xúc.
+Bạn chỉ muốn LLM trả về 1 trong 3 giá trị:
+    {
+        "type": "string",
+        "enum": [
+            "positive",
+            "negative",
+            "neutral"
+        ]
+    }
+
+LLM không được phép trả về một giá trị khác như "happy".
+
+3.2.5 minimum và maximum - giới hạn số
+    {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100
+    }
+Giá trị chỉ được nằm trong khoảng từ 0 đến 100.
+
+3.2.6 items - kiểu dữ liệu của phần tử trong Array
+    {
+        "type": "array",
+        "items": {
+            "type": "string"
+        }
+    }
+
+3.3 Nested Objects - object lồng nhau
+VD:
+    {
+        "name": "Nguyen Van A",
+        "contact": {
+            "email": "a@gmail.com",
+            "phone": "0123456789"
+        },
+        "skills": [
+            "Python",
+            "Java",
+            "Machine Learning"
+        ]
+    }
+
+Schema tương ứng:
+    {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string"
+            },
+            "contact": {
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": "string"
+                    },
+                    "phone": {
+                        "type": "string"
+                    }
+                },
+                "required": ["email", "phone"]
+            },
+            "skills": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                }
+            }
+        },
+        "required": ["name", "contact", "skills"]
+    }
+
+Bạn sẽ gặp Nested Objects rất nhiều khi xây dựng:
+    - AI Agents.
+    - RAG pipelines.
+    - Information Extraction.
+    - AI Chatbots.
+    - API integrations.
+
+
