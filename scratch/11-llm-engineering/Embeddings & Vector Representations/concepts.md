@@ -94,3 +94,94 @@ Word2Vec	        Embedding cho từng từ
 Sentence-BERT	    Embedding cho câu, đoạn văn
 Instruction-tuned	Embedding có hướng dẫn theo tác vụ
 
+
+3. Modern Embedding Models - các mô hình Embedding hiện đại
+Khi xây dựng API Application hoặc RAG, chúng ta nên sử dụng Embedding Model nào?
+
+Không phải tất cả Embedding Model đều giống nhau. Chúng khác nhau về:
+    Chất lượng biểu diễn ngữ nghĩa
+    Số chiều (Dimensions)
+    Context Length
+    Khả năng hỗ trợ đa ngôn ngữ
+    Chi phí sử dụng
+    Khả năng chạy Local hoặc qua API
+
+3.1 Embedding Model là gì?
+Embedding Model là mô hình AI nhận dữ liệu đầu vào và chuyển đỏi nó thành vector số.
+
+Có 2 cách phổ biến để sử dụng Embedding Model:
+    Hosted API: gửi text đến nhà cung cấp như OpenAI hoặc Google, nhận vector trả về.
+    Open-weight Model: tải model về và chạy trên máy tính hoặc server của mình.
+
+Ví dụ:
+Hosted API	                Open-weight
+OpenAI Embeddings	        BGE-M3
+Google Gemini Embedding	    Qwen3-Embedding
+Cohere Embed	            Nomic Embed
+
+3.2 Những Embedding Model phổ biến
+
+3.3 MTEB là gì?
+MTEB (Massive Text Embedding Benchmark) là benchmark dùng để đánh giá chất lượng embedding model trên nhiều tác vụ:
+    Retrieval: tìm kiếm tài liệu liên quan
+    Classification: phân loại văn bản
+    Clustering: nhóm các văn bản tương tự
+    RerankingL sắp xếp lại kết quả tìm kiếm
+    Semantic Similarity: đánh giá độ tương đồng ngữ nghĩa
+
+Điểm MTEB càng cao thường cho thấy model càng tốt trên tác vụ benchmark tương ứng.
+
+Tuy nhiên, không nên chọn model chỉ dựa trên điểm MTEB tổng hợp. Cần đánh giá trên dữ liệu thực tế của ứng dụng.
+
+4.4 Dimensions ảnh hưởng như thế nào?
+Giả sử chúng ta có 2 model:
+    Model A: 768 dimensions
+    Model B: 3072 dimentions
+
+Một vector có 768 chiều sẽ ít giá trị số hơn vector có 3072 chiều.
+
+Điều này ảnh hưởng trực tiếp đến dung lượng lưu trữ.
+
+Giả sử mỗi dimention được lưu dưới dạng float32 (4 bytes)
+
+Dimensions	Kích thước mỗi vector
+768	        3 KB
+1.536	    6 KB
+3.072	    12 KB
+4.096	    16 KB
+
+Nếu lưu 1 triệu vectors:
+    - 768 dimensions: khoảng 3 GB.
+    - 1.536 dimensions: khoảng 6 GB.
+    - 3.072 dimensions: khoảng 12 GB.
+
+Chưa tính metadata và overhead của Vector Database.
+
+Kết luận:
+    Dimensions càng lớn thì dung lượng lưu trữ và chi phí tính toán thường càng tăng. Nhưng nhiều dimensions hơn không đồng nghĩa chắc chắn với chất lượng retrieval tốt hơn.
+
+4.5. Nên chọn model nào khi xây dựng RAG?
+Các tình huống lựa chọn
+
+Dễ triển khai
+OpenAI text-embedding-3-small
+Phù hợp khi muốn nhanh chóng xây dựng prototype RAG, sử dụng API và không muốn quản lý hạ tầng model.
+
+Đa ngôn ngữ, self-hosted
+BGE-M3
+Đáng thử nghiệm khi dữ liệu có tiếng Việt và tiếng Anh, đồng thời muốn kiểm soát việc triển khai.
+
+Model open-weight hiện đại
+Qwen3-Embedding
+Phù hợp để benchmark khi cần chất lượng retrieval cao, hỗ trợ nhiều ngôn ngữ và instruction-based embedding.
+
+Không nên mặc định một model luôn tốt nhất cho mọi loại dữ liệu.
+
+Tóm tắt:
+    Embedding Model chuyển text thành vector
+    Dimensions quyết định số lượng giá trị trong vector
+    Context Length giới hạn lượng token đầu vào mà model hỗ trợ
+    MTEB giúp đánh giá chất lượng model trên nhiều tác vụ
+    Chọn model cần cân nhắc chất lượng, chi phí, ngôn ngữ và khả năng triển khai
+
+    
