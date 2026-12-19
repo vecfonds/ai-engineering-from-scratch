@@ -347,3 +347,178 @@ Dot Product: tích vô hướng, phụ thuộc vả hướng và độ lớn
 Euclidean Distance: đo khoảng cách giữa 2 vector
 L2 Normalization: chuẩn hóa vector thành độ dài bằng 1
 Khi cả 2 vector được L2-normalized, Dot Product bằng Cosine Similarity.
+
+
+6. Vector Databases & HNSW
+Nếu có 1 triệu hoặc 10 triệu vector, làm thế nào để tìm những vector gần với câu truy vấn nhất một cách nhanh chóng?
+Đó chính là nhiệm vụ của Vector Database và các thuật toán tìm kiếm như HNSW.
+
+6.1 Vector Database là gì?
+Vector Database là hệ quản trị cơ sở dữ liệu được thiết kế để lưu trữ, lập chỉ mục và tìm kiếm dữ liệu vector.
+
+Khi người dùng hỏi:
+    I forgot my password. How can I get it back?
+
+Hệ thống sẽ:
+    1. chuyển câu hỏi thành Query Embedding
+    2. tìm các vector gàn với Query Embedding
+    3. Lấy những tài liệu tương ứng
+    4. Đưa tài liệu vào LLM để tạo ra câu trả lời
+
+Một số Vector Database phổ biến:
+- Qdrant: mã nguồn mở, hỗ trợ nhiều loại tìm kiếm vector.
+- Pinecone: dịch vụ Vector Database được quản lý.
+- Weaviate: hỗ trợ vector search và các tính năng tìm kiếm khác.
+- Milvus: phù hợp với các hệ thống tìm kiếm vector quy mô lớn.
+
+Ngoài ra, PostgreSQL cũng có thể tìm kiếm vector thông qua extension như pgvector. Vì vậy, không phỉa cứ dùng SQL Database là không thể làm Vector Search.
+
+6.2 Tại sao không tìm kiếm tuần tự tất cả Vector?
+Giả sử chúng ta có:
+    1.000.000 documents
+    mỗi document có 1 embedding 1.536 chiều
+    cần tìm 10 documents gần với query
+
+một cách đơn giản là tính Cosine Similarity giữa query và toàn bộ 1 triệu vector, sau đó sắp xếp kết quả lấy top 10.
+Đây gọi là Exact Nearest Neighbor Search (Exact NN).
+
+Exact Nearest Neighbor Search
+Exact NN tìm kiếm chính xác các vector gần nhất bằng cách so sánh query với toàn bộ vector trong dataset.
+
+Ưu: 
+    Kết quả chính xác
+    không bỏ sót vector gần nhất
+    dễ triển khai và kiểm chứng
+
+Nhược:
+    phải tính toán với toàn bộ vector
+    chi phí tính toán tăng khi dữ liệu lớn
+    Có thể gây ra độ trễ cao khi hệ thống có hàng triệu hoặc hàng tỉ vector
+
+Về độ phức tạp, nếu có N vector, mỗi vector có d chiều, việc so sánh toàn bộ thường tốn khoảng:
+    O(Nxd)
+
+sau đó toàn lần lựa chọn hoặc sắp xếp Top-K.
+
+Lưu ý: Exact Search vẫn rất hữu ích khi dataset nhỏ, cần kết quả tuyệt đối chính xác hoặc muốn làm baseline để đánh giá thuật toán ANN.
+
+6.3 Approximate Nearest Neighbor (ANN)
+ANN là nhóm thuật toán tìm kiếm những vector gần nhất 1 cách xấp xỉ, thay vì kiểm tra tất cả vector.
+
+Ý tưởng:
+    Exact NN: kiểm tra toàn bộ vector
+    ANN: sử dụng cấu trúc dữ liệu hoặc index để nhanh chóng tìm ra những ứng viên chó khả năng gần nhất
+
+ANN thường dánh đổi 1 phần độ chính xác để đổi lấy tốc độ và tìm kiếm nhanh hơn.
+
+Một khái niệm quan trọng là Recall:
+                Số kết quả đúng tìm được
+    Recall@K = --------------------------
+                Số kết qảu đúng thực tế
+
+VD:
+    Exact NN tìm được Top 10 kết quả chính xác
+    ANN tìm được 9 trong 10 kết quả đó
+
+    Khi ấy: Recall@10=0.9=90%
+
+Recall càng cao thì kết quả ANN càng gần với kết quả Exact NN.
+
+Một số thuật toán ANN phổ biến:
+    HNSW - Graph-based search
+    IVF - Inverted File Index
+    LSH  - Locality Sensitive Hashing
+
+6.4 HNSW - Hierarchical Navigable Small World 
+HNSW là thuật toán ANN sử dụng cấu trúc đồ thị (Graph) nhiều tầng để tìm kiếm các vector gần nhất.
+
+Thay vì so sánh Query với toàn bộ vector,thuật toán có thể đi qua các node được kết nối để tìm những khu vực có khả năng chứa kết quả gần nhất.
+
+6.2 HNSW hoạt động như thế nào?
+Điểm đặc biệt của HNSW là sử dụng nhiều tầng Graph.
+
+Layer 0: chứa tất cả các Node
+Layer 1: chứa 1 tập con các Node
+Layer 2: chứa 1 tập con nhỏ hơn nữa
+Các Layer cao hơn có mật độ Node thấp hơn
+
+Hãy tưởng tượng việc tìm kiếm trong 1 thành phố:
+    Layer cao: giống như bản đồ toàn thành phố, giúp xác định khu vực cần tìm
+    Layer trung gian: xác định quận hoặc khu phố
+    Layer 0: tìm chính xác địa điểm gần nhất trong khu vực đó
+
+Quy trình tìm kiếm:
+    1. Bắt đầu từ một Node ở Layer cao nhất.
+    2. Tìm Node gần Query hơn trong Layer hiện tại.
+    3. Di chuyển qua các Node lân cận cho đến khi không tìm được Node tốt hơn.
+    4. Đi xuống Layer thấp hơn, tiếp tục tìm kiếm.
+    5. Tại Layer 0, thực hiện tìm kiếm chi tiết hơn và chọn Top-K kết quả.
+
+Điểm cần nhớ: HNSW không cần duyệt qua tất cả Node. Nó tận dụng các kết nối trong Graph để nhanh chóng tiếp cận khu vực chứa những vector gần Query.
+
+6.5 HNSW có 2 giai đoạn
+A. Index Construction - xây dựng Index
+Tạo thêm vector vào Database:
+    Tạo Node tương ứng với Vector
+    Xác định những node lân cận
+    Tạo kết nối giữa các Vector
+    Phân bổ Node vào các Layer
+Quá trình này tạo nên Graph để phục vụ tìm kiếm sau này.
+
+B. Quyery Search - tìm kiếm
+Khi có Query Vector:
+    bắt đầu từ Layer cao
+    tìm kiếm qua các Node lân cận
+    đi xuống các Layer thấp hơn
+    Thu thập các ứng viên tốt nhất
+    trả về Top-K vector gần nhất
+
+Index được xây dựng trước giúp quá trình truy vấn nhanh hơn.
+
+6.6 Những tham số quan trọng của HNSW
+Khi sử dụng HNSW, bạn sẽ thường gặp 3 tham số:
+
+Tham số	        Ý nghĩa
+M	            Số lượng kết nối tối đa được duy trì cho mỗi Node (theo cấu hình của index)
+ef_construct	Quy mô danh sách ứng viên được xem xét khi xây dựng Index
+ef / ef_search	Quy mô danh sách ứng viên được xem xét trong lúc tìm kiếm
+
+Tên tham số có thể khác nhau tùy Vector Database.
+
+M ảnh hưởng đến số lượng kết nối trong Graph
+    M lớn: Graph có nhiều kết nối hơn, có thể cải thiện khả năng tìm kiếm nhưng tiêu tốn nhiều RAM hơn
+    M nhỏ: Graph ít kết nối hơn, tiết kiệm bộ nhớ nhưng có thể làm giảm chất lượng tìm kiếm
+
+ef_construct: đây là tham số ảnh hưởng đến quá trình xây dựng Index
+    giá trị lớn: xem xét nhiều ứng viên hơn khi tạo kết nối, thường giúp Graph có chất lượng tốt hơn
+    GIá trị nhỏ: xây dựng Index nhanh hơn nhưng có thể làm giảm chất lượng tìm kiếm
+
+ef_search: đây là tham số quan trọng khi thực hiện query 
+    Giá trị lớn: xem xét nhiều ứng viên hơn, thường cải thiện Recall nhưng tăng độ trễ
+    Giá trị nhỏ: tìm kiếm nhanh hơn nhưng có thể bỏ sót 1 số kết quả tốt
+
+Ví dụ:
+ef_search	Recall@10	Thời gian
+20	        85%	        5 ms
+50	        93%	        9 ms
+100	        97%	        16 ms
+
+6.7 Trade-off giữa Recall, Speed và Memory
+Recall: chất lượng kết quả tìm kiếm
+Speed: tốc độ truy vấn
+Memory: bộ nhớ cần sử dụng
+
+Tăng ef_search thường giúp tăng Recall nhưng giảm tốc độ
+Tăng M thường làm tăng bộ nhớ sử dụng, đổi lại Graph có thể tìm kiếm tốt hơn
+Tăng ef_constuct có thể cải thiện chất lượng index nhưng làm quá trình xây dựng chậm hơn
+
+Không có một cấu hình tốt nhất cho mọi ứng dụng. Bạn cần benchmark trên dữ liệu thực tế và lựa chọn theo yêu cầu về độ trễ, Recall và tài nguyên.
+
+Tổng kết:
+    Vector Database chuyên lưu trữu và tìm kiếm vector
+    Exact NN tìm kiếm chính xác nhưng phải kiểm tra toàn bộ vector
+    ANN tìm kiếm xấp xỉ để tăng tốc
+    HNSW sử dụng Graph nhiều tầng để điều hướng tìm keiems
+    M, ef_construct, ef_search ảnh hưởng đến chất lượng index, tốc độ và bộ nhớ
+    Qdrant là 1 công cụ thực tế để triển khai Vector Search trong ứng dụng AI
+
