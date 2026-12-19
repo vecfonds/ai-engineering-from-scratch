@@ -522,3 +522,221 @@ Tổng kết:
     M, ef_construct, ef_search ảnh hưởng đến chất lượng index, tốc độ và bộ nhớ
     Qdrant là 1 công cụ thực tế để triển khai Vector Search trong ứng dụng AI
 
+
+7. Chunking Strategies
+7.1 Chunking là gì?
+Chunking là quá trình chia 1 tài liệu lớn thành nhiều đoạn văn bản nhỏ hơn để xử lý, tạo Embedding và lưu vào Vector Database.
+
+Tại sao cần Chunking?
+cải thiện Retrival Quality
+    Nếu tài liệu quá dài, 1 embedding có thể đại diện cho nhiều chủ đề khác nhau. Khi đó, việc tìm kiếm 1 chủ đề cụ thể có thể kém chính xác
+Giảm lượng context không cần thiết
+    LLM không cần đọc toàn bộ tài liệu 100 trqang nếu câu hỏi chỉ liên quan đến 1 đoạn nhỏ
+kiểm soát token
+    Các embedding model có thể giới hạn số token đầu vào. Chunking giúp kiểm soát kích thước văn bản truốc khi tạo embedding
+tăng khả năng tái sử dụng
+    một tài liệu có nhiều chủ đề có tể được truy xuất riêng biệt tùy theo câu hỏi
+
+7.2 Chunk Size - kích thước Chunk
+Chunk Size xác định số lượng token hoặc ký tự tối đa trong mỗi Chunk
+
+Small Chunks
+    Ưu:
+        nội dung tập trung vào từng chủ đề nhỏ
+        có thể tìm kiếm thông tin cụ thể tốt hơn
+        ít nội dung dư thừa được đưa vào LLM
+    
+    Nhược:
+        dễ mất ngữ cảnh
+        một câu trả lời có thể cần nhiều Chunk
+        tăng số lượng Embeddings và chi phí lưu trữ
+
+Large Chunks
+    Ưu:
+        Giữ được nhiều ngữ cảnh hơn
+        giảm số lượng Chunks
+        Có thể cung cấp đủ thông tin để trả lời câu hỏi phức tạp
+    
+    Nhược:
+        chứa nhiều thông tin không liên quan đến câu hỏi
+        Embedding có thể đại diện cho nhiều chủ đề cùng lúc
+        có thể làm tăng lượng context gửi vào LLM
+
+không có chunk size tốt nhất cho mọi ứng dụng.
+
+7.3 Chunk Overlap - phần nội dung chồng lấp
+Chunk Overlap là phần nội dung được lặp lại giữa 2 Chunk liên tiếp.
+
+Cách tính số Chunk:
+        T - O 
+    N = ------ (làm tròn lên)
+        S - O
+
+Trong đó:
+    T: tổng số tokens
+    S: Chunk Size
+    O: Chunk Overlap
+
+Ưu:
+    giữ ngữ cảnh giữa các Chunk
+    giảm nguy cơ tách 1 ý quan trọng thành 2 phần thiếu liên kết
+    Có thể cải thiện chất lượng Retrieval
+
+Nhược:
+    tạo ra nội dung trùng lặp
+    tăng số lượng tokens và embeddings
+    có thể khiến kết quả Retrieval trả về nhiều Chunk gần như giống nhau
+
+7.4 Fixed-Size Chunking
+
+7.5 Recursive Character Text Splitting
+
+7.6 Semantic Chunking
+Semantic Chunking cố gắng nhóm những câu có ý nghĩa liên quan với nhau.
+
+Semantic Chunking hoạt động như thế nào?
+Một cách triển khai phổ biến:
+    1. Chia tài liệu thành các câu.
+    2. Sử dụng Embedding Model tạo vector cho từng câu.
+    3. Tính Semantic Similarity giữa các câu liên tiếp hoặc các nhóm câu.
+    4. Phát hiện những vị trí có sự thay đổi chủ đề đáng kể.
+    5. Tạo Chunk tại những vị trí đó.
+
+Ưu điểm:
+    có thể giữ các ý liên quan trong cùng 1 Chunk
+    hạn chế việc chia cắt giữa 2 chủ đề
+    Hữu ích với tài liệu có cấu trúc chủ đề không đồng đều
+
+hạn chế:
+    Cần thêm embedding model để phân tích
+    tốn thời gian và chi phí xử lý
+    kết quả phụ thuộc vào cách xác định ngưỡng Semantic Similarity
+    Không phải lúc nào 2 câu có Similarity cao cũng nên nằm chung 1 Chunk
+
+Ví dụ: hai câu có thể cùng nói về Java nhưng thuộc hai phần khác nhau như Security và Memory Management. Nếu ghép chỉ vì Similarity cao, kết quả vẫn có thể không tối ưu.
+
+6.7 Structure-Aware Chunking
+Đây là phương pháp chia Chunk dựa trên cấu trúc vốn có của tài liệu.
+
+Thay vì cắt văn bản theo số lượng tokens, chúng ta sử dụng những thành phần như:
+- Heading.
+- Subheading.
+- Paragraph.
+- Table.
+- Code Block.
+- Section.
+
+Tại sao cách này quan trọng?
+Hãy tưởng tượng bạn đang xây dựng RAG cho:
+- Tài liệu kỹ thuật.
+- Tài liệu API.
+- Documentation.
+- Báo cáo tài chính.
+- Tài liệu pháp lý.
+- Sách giáo trình.
+Nếu chỉ dùng Fixed-Size Chunking, bạn có thể cắt đôi một bảng hoặc một đoạn code, khiến thông tin mất ý nghĩa.
+
+Structure-Aware Chunking giúp bảo toàn cấu trúc ngữ nghĩa của tài liệu.
+
+7.8 Parent-Child Chunking
+Đây là một kỹ thuật nâng cao rất đáng chú ý khi xây dựng RAG.
+
+Vấn đề:
+- Chunk nhỏ giúp tìm kiếm chính xác.
+- Chunk lớn giúp LLM có đủ ngữ cảnh.
+Vậy làm sao kết hợp ưu điểm của cả hai?
+
+Câu trả lời là Parent-Child Chunking.
+
+Chúng ta tạo hai cấp độ Chunk:
+- Parent Chunk: đoạn văn lớn, chứa nhiều ngữ cảnh.
+- Child Chunk: đoạn văn nhỏ, dùng để tìm kiếm.
+
+
+Quy trình Retrieval
+Giả sử người dùng hỏi:
+What does Spring Boot provide?
+
+Quy trình:
+    1. Tạo Embedding cho câu hỏi.
+    2. Tìm kiếm trong các Child Chunks.
+    3. Tìm được Child 3 và Child 4.
+    4. Sử dụng ID để xác định Parent Chunk tương ứng.
+    5. Lấy Parent Chunk.
+    6. Đưa Parent Chunk vào LLM làm Context.
+
+Như vậy:
+- Search trên Child để tăng độ chính xác.
+- Retrieve Parent để giữ đủ ngữ cảnh.
+
+Đây là cách kết hợp giữa Fine-grained Retrieval và Context-rich Generation.
+
+Khi nào nên sử dụng?
+Parent-Child Chunking phù hợp với:
+- Tài liệu dài.
+- Tài liệu kỹ thuật.
+- Sách giáo trình.
+- Tài liệu có nhiều đoạn liên quan chặt chẽ.
+- Hệ thống hỏi đáp cần giữ nguyên ngữ cảnh rộng hơn đoạn được tìm thấy.
+Tuy nhiên, kỹ thuật này cần thêm cơ chế lưu trữ và ánh xạ Parent ID – Child ID.
+
+7.9 Metadata trong Chunking
+Metadata là thông tin mô tả hoặc cung cấp ngữ cảnh cho dữ liệu.
+
+VD:
+    chunk = {
+        "id": "chunk_001",
+
+        "text": """
+        Spring Boot simplifies Java application development.
+        It provides dependency injection.
+        """,
+
+        "metadata": {
+            "document_id": "doc_001",
+            "source": "spring_boot_guide.pdf",
+            "page": 12,
+            "section": "Dependency Injection",
+            "chunk_index": 3
+        }
+    }
+
+Metadata mang lại nhiều lợi ích:
+    1. Filtering
+
+    Người dùng chỉ muốn tìm kiếm trong tài liệu Spring Boot:
+    cú pháp filter thực tế phụ thuộc Vector Database.
+    
+    2. Citation
+    Khi LLM trả lời, ứng dụng có thể chỉ ra:
+    Source: spring_boot_guide.pdf, Page 12.
+
+    3. Truy xuất Parent Chunk
+    Có thể lưu parent_id trong Metadata của Child Chunk.
+
+    4. Quản lý tài liệu
+    Có thể lọc theo document ID, phiên bản, ngày cập nhật hoặc quyền truy cập.
+
+Lưu ý: Metadata không tự động cải thiện Semantic Similarity. Nó giúp hệ thống lọc, định vị và quản lý dữ liệu hiệu quả hơn.
+
+
+So sánh các Chunking Strategies
+
+Strategy	        Cách hoạt động	                    Trường hợp phù hợp
+Fixed-Size	        Chia theo kích thước cố định	    Văn bản đơn giản
+Recursive	        Chia theo separator ưu tiên	        Tài liệu thông thường
+Semantic	        Chia theo ý nghĩa	                Tài liệu nhiều chủ đề
+Structure-Aware	    Dựa trên cấu trúc tài liệu	        PDF, Markdown, HTML, code
+Parent-Child	    Tìm bằng Chunk nhỏ, lấy Chunk lớn	RAG cần nhiều ngữ cảnh
+
+Tóm tắt:
+Chunking: chia tài liệu lớn thành các đoạn nhỏ
+Chunk Size: quyết định kích thước mỗi đoạn
+Chunk Overlap: giữ lại một phần nội dung giữa các đoạn
+Fixed-Size: chia theo kích thước cố định
+Recursive: chia theo các separator có thứ tự ưu tiên
+Semantic/Structure-aware: chia theo ngw3x nghĩa hoặc cấu trúc tài liệu
+Parent-Child: Child nhỏ giúp Retrieval chi tiết; Parent lớn cung cấp ngữ cảnh cho LLM.
+
+Chất lượng RAG không chỉ phụ thuộc vào Embedding Model hay Vector Database. Cách bạn Chunk tài liệu cũng ảnh hưởng trực tiếp đến chất lượng Retrieval và câu trả lời cuối cùng.
+
