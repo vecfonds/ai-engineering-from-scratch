@@ -740,3 +740,205 @@ Parent-Child: Child nhỏ giúp Retrieval chi tiết; Parent lớn cung cấp ng
 
 Chất lượng RAG không chỉ phụ thuộc vào Embedding Model hay Vector Database. Cách bạn Chunk tài liệu cũng ảnh hưởng trực tiếp đến chất lượng Retrieval và câu trả lời cuối cùng.
 
+
+8. Bi-Encoder vs Cross-Encoder
+Làm thế nào để xác định tài liệu nào thực sự liên quan nhất đến câu hỏi của người dùng?
+
+Vector Search có thể tìm được những tài liệu có ý nghĩa gần với Query. Tuy nhiên, thứ tự kết quả chưa chắc đã phản ánh chính xác mức độ liên quan.
+
+Để cải thiện điều này, chúng ta cần hiểu Bi-Encoder và Cross-Encoder.
+
+8.1 Bi-Encoder là gì?
+Bi-Encoder là kiến trúc sử dụng hai nhánh Encoder để mã hóa Query và Document thành 2 vector riêng biệt.
+Hai nhánh thường dùng chung 1 bộ trọng số (Shared Weights), nhưng xử lý 2 đầu vào độc lập.
+
+VD:
+    Query: How can I reset my password?
+    Document: How to recover a forgotten password?
+
+Hai đầu vào được đưa qua Encoder riêng biệt.
+Sau đó hệ thống tính Similarity giữa 2 vector để xác định mức độ liên quan.
+
+
+Điểm đặc biệt quan trọng:
+    Bi-Encoder mã hóa Query và Document độc lập
+    điều này mang lại 1 lợi thế rất lớn:
+        Document Embeddings có thể được tính toán trước và lưu vào Vector Database.
+
+Khi người dùng gửi Query, hệ thống chỉ cần:
+    1. Tạo Query Embedding.
+    2. Tìm kiếm trong Vector Database.
+    3. Trả về những Documents có Similarity cao.
+
+Đây chính là lý do Bi-Encoder thường được sử dụng trong Semantic Search và bước Retrieval đầu tiên của RAG.
+
+8.2 Cross-Encoder là gì?
+Cross-Encoder cũng sử dụng 1 Encoder, nhưng cách xử lý khác hoàn toàn.
+Thay vì mã hóa Query và Document thành hai vector độc lập, Cross-Encoder nhận cả hai đầu vào cùng lúc.
+
+Hai nội dung được kết hợp thành một đầu vào cho Model.
+
+Điểm quan trọng:
+    Cross-Encoder có thể xem xét mối quan hệ giữa từng thành phần của Query và Document thông qua cơ chế Attention.
+
+    Ví dụ, nó có thể nhận ra:
+    - reset my password
+    - recover a forgotten password
+    Hai cụm từ có cách viết khác nhau nhưng có ý nghĩa rất gần nhau.
+
+Cross-Encoder thường cho khả năng đánh giá độ liên quan tốt hơn Bi-Encoder, nhưng phải chạy Model cho từng cặp Query-Document
+
+Vì vậy, nó tốn chi phí tính toán hơn và không phù hợp để so sánh trực tiếp với hàng triệu Documents trong mỗi truy vấn.
+
+Tiêu chí	            Bi-Encoder	                        Cross-Encoder
+Input	                Query và Document riêng biệt	    Query + Document cùng lúc
+Output	                Hai Embedding Vectors	            Relevance Score
+Cách so sánh	        Cosine / Dot Product	            Model trực tiếp đánh giá cặp văn bản
+Tốc độ	                Nhanh	                            Chậm hơn
+Chi phí tính toán	    Thấp hơn khi tìm kiếm quy mô lớn	Cao hơn
+Precompute Document	    Có	                                Không thể precompute điểm cho mọi Query
+Use case	            Initial Retrieval	                Reranking
+
+Ví dụ trực quan
+Giả sử có 1 triệu Documents.
+
+Nếu dùng Bi-Encoder:
+    1. Tạo Embedding cho 1 triệu Documents trước.
+    2. Lưu chúng vào Vector Database.
+    3. Khi có Query, tạo một Query Embedding.
+    4. Dùng ANN để tìm Top 100 Documents.
+Không cần chạy lại Embedding Model cho toàn bộ 1 triệu Documents mỗi lần người dùng đặt câu hỏi.
+
+Nếu dùng Cross-Encoder:
+
+Nếu muốn đánh giá toàn bộ 1 triệu Documents với một Query, phải xử lý 1 triệu cặp Query–Document.
+
+Điều này rất tốn tài nguyên và thời gian.
+
+Vì vậy, chúng ta thường kết hợp cả hai.
+
+8.4 Reranking là gì?
+Reranking là quá trình đánh giá và sắp xếp lại các kết quả retrieval theo mức độ liên quan với Query.
+
+Quy trình Reranking
+
+User Query: How can I reset my Password?
+Bi-Encoder: Tạo Query Embedding
+Vector Database: Initial Retrieval - Top 100
+Cross-Encoder: Đánh giá 100 cặp Query-Document
+Reranked Top 5: chọn 5 tài liệu liên quan nhất
+LLM: Generate Answer using Retrieved Context
+
+
+Tại sao không dùng Cross-Encoder ngay từ đầu?
+Giả sử có 1 triệu Documents.
+
+Nếu sử dụng Cross-Encoder để đánh giá tất cả Documents:
+- Phải xử lý 1 triệu cặp Query–Document.
+- Tốn thời gian và GPU/CPU.
+- Latency có thể quá cao đối với ứng dụng thực tế.
+
+Nếu kết hợp Bi-Encoder và Cross-Encoder:
+- Bi-Encoder nhanh chóng lọc 1 triệu Documents xuống Top 100.
+- Cross-Encoder chỉ đánh giá 100 Documents.
+- Chọn Top 5 hoặc Top 10 để đưa vào LLM.
+
+Như vậy, chúng ta tận dụng:
+- Bi-Encoder: tốc độ và khả năng mở rộng.
+- Cross-Encoder: khả năng đánh giá độ liên quan chi tiết.
+
+8.5 Các mô hình Bi-Encoder và Cross-Encoder phổ biến
+
+8.5.1 Bi-Encoder Models
+Một số mô hình Embedding phổ biến:
+    Sentence Transformers
+    Framework Python hỗ trợ Sentence Embeddings, Semantic Search và Cross-Encoder.
+
+    BGE
+    Dòng Embedding Model của BAAI, có các model phục vụ Retrieval và Reranking.
+
+    Qwen3-Embedding
+    Dòng Embedding Model đa ngôn ngữ, hỗ trợ instruction-based retrieval.
+
+
+8.5.2 Cross-Encoder / Reranker Models
+Một số ví dụ:
+- cross-encoder/ms-marco-MiniLM-L-6-v2
+- BAAI/bge-reranker-base
+- BAAI/bge-reranker-large
+- BAAI/bge-reranker-v2-m3
+Các mô hình này nhận cặp Query–Document và trả về điểm đánh giá độ liên quan.
+
+Lưu ý: Embedding Model và Reranker Model là hai vai trò khác nhau. Không nên mặc định một Embedding Model có thể thay thế trực tiếp một Cross-Encoder.
+
+8.6 Một số lưu ý khi triển khai thực tế
+Thứ nhất: Score không nhất thiết là xác suất.
+Score chỉ có ý nghĩa theo cách mà model được huấn luyện. Bạn nên dùng nó để xếp hạng, không tự động diễn giải thành xác suất.
+
+Thứ hai: Model phải phù hợp với ngôn ngữ.
+
+Model all-MiniLM-L6-v2 và ms-marco-MiniLM-L-6-v2 chủ yếu được thiết kế cho tiếng Anh.
+
+Nếu xây dựng RAG tiếng Việt, hãy thử các Embedding và Reranker đa ngôn ngữ như những model thuộc BGE-M3 hoặc BGE Reranker v2 M3, rồi đánh giá trên dữ liệu tiếng Việt thực tế.
+
+Thứ ba: Không nhất thiết phải dùng Reranker cho mọi ứng dụng.
+
+Nếu dữ liệu ít, câu hỏi đơn giản và chất lượng Retrieval đã tốt, Reranking có thể không đáng với phần latency bổ sung.
+
+8.7 Đánh giá hiệu quả Reranking
+Làm sao biết Reranker có thực sự cải thiện hệ thống RAG?
+Chúng ta cần đánh giá Retrieval trước và sau Reranking.
+
+Một số Metrics quan trọng:
+
+Recall@K: đo xem hệ thống có tìm được bao nhiêu tài liệu quan trọng trong Top-K.
+            Relevant documents trong Top-K
+Recall@K = --------------------------------
+            Tổng số relevant documents
+
+MRR - Mean Reciprocal Rank: đánh giá vị trí xuất hiện của kết quả liên quan đầu tiên
+                    1
+RR = ------------------------------
+     Rank của kết quả đúng đầu tiên
+
+Ví dụ:
+- Kết quả đúng đầu tiên ở vị trí 1 → RR = 1.
+- Ở vị trí 2 → RR = 0.5.
+- Ở vị trí 4 → RR = 0.25.
+MRR là trung bình RR trên nhiều truy vấn.
+
+NDCG - Normalized Discounted Cumulative Gain
+NDCG đánh giá chất lượng thứ tự xếp hạng, có thể xét nhiều mức độ liên quan khác nhau.
+
+Ví dụ:
+- Document rất liên quan: relevance = 3.
+- Document tương đối liên quan: relevance = 2.
+- Document ít liên quan: relevance = 1.
+- Không liên quan: relevance = 0.
+NDCG thưởng cho việc đưa những tài liệu có mức độ liên quan cao lên đầu danh sách.
+
+Điểm cần nhớ: Recall đánh giá khả năng tìm được tài liệu liên quan; MRR và NDCG quan tâm nhiều hơn đến thứ tự kết quả.
+
+Tổng kết:
+
+Bi--Encoder
+    mã hóa Query và Document độc lập
+    tạo Embedding Vector
+    nhanh, phù hợp Initial Retrieval
+    có thể precompute Document Embeddings
+
+Cross-Encoder
+    nhận Query và Document cùng lúc
+    đánh giá trực tiếp mức độ liên quan
+    thường chính xác hơn cho việc xếp hạng
+    tốn chi phí tính toán hơn
+
+Reranking
+    Bi-Encoder lấy Top-K ứng viên
+    Cross-Encoder đánh giá lại
+    sắp xếp và chọn những tài liệu tốt nhất
+    đưa kết quả vào LLM
+
+Kiến trúc quan trọng để nâng cao chất lượng Retrieval trong RAG:  
+    Bi-Encoder -> Vector Search -> Cross-Encoder -> LLM
+
