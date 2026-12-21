@@ -922,23 +922,238 @@ NDCG thưởng cho việc đưa những tài liệu có mức độ liên quan c
 Tổng kết:
 
 Bi--Encoder
+    Bi-Encoder tạo Query Embedding và Document Embedding riêng biệt. Document Embeddings được tạo trước và lưu trong Vector Database.
     mã hóa Query và Document độc lập
     tạo Embedding Vector
     nhanh, phù hợp Initial Retrieval
     có thể precompute Document Embeddings
 
 Cross-Encoder
-    nhận Query và Document cùng lúc
-    đánh giá trực tiếp mức độ liên quan
+    nhận Query và Document cùng lúc (xử lý cặp Query–Document)
+    đánh giá trực tiếp mức độ liên quan (dự đoán relevance score)
     thường chính xác hơn cho việc xếp hạng
     tốn chi phí tính toán hơn
 
 Reranking
     Bi-Encoder lấy Top-K ứng viên
-    Cross-Encoder đánh giá lại
+    Cross-Encoder đánh giá lại (Cross-Encoder đánh giá lại các ứng viên được Initial Retrieval tìm thấy.)
     sắp xếp và chọn những tài liệu tốt nhất
     đưa kết quả vào LLM
 
 Kiến trúc quan trọng để nâng cao chất lượng Retrieval trong RAG:  
     Bi-Encoder -> Vector Search -> Cross-Encoder -> LLM
+
+
+9. Matryoshka Embeddings
+Một vấn đề quan trọng khi triển khai hệ thống Retrieval quy mô lớn là:
+
+Nếu mỗi Embedding có 3.072 chiều và chúng ta lưu hàng triệu vector, liệu có cách nào giảm số chiều vector để tiết kiệm bộ nhớ và tăng tốc tìm kiếm mà không làm mất quá nhiều thông tin?
+
+
+Thay vì tạo một Embedding mà thông tin chỉ có thể sử dụng khi giữ nguyên toàn bộ vector, mô hình được huấn luyện để những phần đầu của vector cũng costheer biểu diễn thông tin hữu ích.
+
+Điểm đặc biệt là các vector ngắn hơn vẫn có thể giữ được khả năng biểu diễn ngữ nghĩa tương đối tốt.
+
+Lưu ý: Không phải mọi Embedding Model đều hỗ trợ đặc tính Matryoshka. Bạn cần dùng model được huấn luyện hoặc hỗ trợ Matryoshka Representation Learning.
+
+9.1 Ý tưởng cốt lõi của Matryoshka Embeddings
+Thông thường, khi tạo Embedding, chúng ta nhận được 1 vector có số chiều cố định.
+
+Ví dụ:
+Nếu muốn sử dụng vector 256 chiều, một cách đơn giản là lấy 256 phần tử đầu tiên:
+
+Tuy nhiên, với Embedding Model thông thường, việc cắt vector như vậy có thể khiến chất lượng giảm mạnh.
+
+Tại sao?
+Vì mô hình thông thường không được huấn luyện để đảm bảo rằng 256 chiều đầu tiên đã chứa đủ thông tin hữu ích.
+
+Matryoshka giải quyết vấn đề bằng cách huấn luyện Model để các prefix của vector có thể hoạt động độc lập ở nhiều kích thước.
+
+Điều quan trọng không phải là vector ngắn hơn đơn thuần, mà là Model đã được huấn luyện để những phần vector ngắn hơn vẫn có ý nghĩa.
+
+9.2 Matryoshka Representation Learning (MRL)
+Vậy làm thế nào để Model học được rằng 256, 512 hay 768 chiều đầu tiên đều có thể sử dụng được?
+
+Câu trả lời là Matryoshka Representation Learning (MRL) – phương pháp huấn luyện Embedding Model với nhiều kích thước vector cùng lúc.
+
+9.2.1 Huấn luyện nhiều cấp độ Embedding
+Giả sử Model tạo ra vector 1.024 chiều:
+Trong quá trình huấn luyện, thay vì chỉ đánh giá toàn bộ 1.024 chiều, MRL còn đánh giá các prefix:
+Mỗi prefix được sử dụng để tính một Loss riêng.
+
+Ví dụ:
+- Loss ở 64 chiều.
+- Loss ở 128 chiều.
+- Loss ở 256 chiều.
+- Loss ở 512 chiều.
+- Loss ở 1.024 chiều.
+Sau đó, các Loss được kết hợp thành một Objective:
+
+Nhờ vậy, Model phải học cách giữ thông tin hữu ích ở nhiều cấp độ kích thước khác nhau.
+
+MRL huấn luyện Model sao cho mối quan hệ này vẫn được thể hiện ở nhiều kích thước: Ý nghĩa là Model được tối ưu để các kích thước nhỏ hơn vẫn có thể thực hiện nhiệm vụ tốt nhất có thể.
+
+9.3 Tại sao Matryoshka Embeddings hữu ích?
+Có 3 lợi ích quan trọng.
+9.3.1 Giảm Storage - tiết kiệm bộ nhớ
+Giả sử mỗi phần tử vector được lưu dưới dạng float32, tức 4 bytes.
+
+Dung lượng một vector xấp xỉ:
+    Storage = Dimensions x 4 bytes
+
+Dimensions	Dung lượng/vector
+256	        1 KB
+512	        2 KB
+768	        3 KB
+1.024	    4 KB
+1.536	    6 KB
+3.072	    12 KB
+
+Ví dụ, lưu 1 triệu vector:
+Dung lượng dữ liệu vector float32, chưa tính metadata và overhead của Database.
+
+Nếu giảm từ 1.024 chiều xuống 256 chiều:
+- Trước: khoảng 4 GB.
+- Sau: khoảng 1 GB.
+- Tiết kiệm khoảng 75% dung lượng vector.
+
+Đây là lợi ích rất lớn khi hệ thống có hàng triệu hoặc hàng tỷ Embeddings.
+
+9.3.2 Tăng tốc Vector Search 
+Khi sử dụng Cosine Similarity hoặc Dot Product, hệ thống cần thực hiện phép tính trên các chiều của vector.
+
+Ví dụ:
+- Vector 1.024 chiều: khoảng 1.024 phép nhân cho Dot Product.
+- Vector 256 chiều: khoảng 256 phép nhân.
+Về lý thuyết, phần tính toán Dot Product giảm khoảng 75%.
+
+Điều này có thể giúp:
+- Giảm chi phí tính toán.
+- Giảm lượng dữ liệu phải đọc từ RAM.
+- Tăng tốc quá trình tìm kiếm.
+Tuy nhiên, tốc độ thực tế còn phụ thuộc vào Vector Database, Index, RAM, CPU và số lượng vector. Không nên mặc định giảm 75% số chiều sẽ làm toàn bộ hệ thống nhanh hơn 75%.
+
+9.3.3 Linh hoạt lựa chọn kích thước
+
+Một hệ thống có thể có nhiều yêu cầu khác nhau:
+Use case	                    Lựa chọn có thể thử
+Thiết bị hạn chế tài nguyên	    128–256 chiều
+Semantic Search thông thường	256–512 chiều
+Retrieval cần chất lượng cao	512–1.024 chiều
+Ưu tiên giữ tối đa thông tin	Full dimensions
+
+Các kích thước trên chỉ là gợi ý để thiết kế benchmark, không phải tiêu chuẩn chung.
+
+Điểm mạnh của MRL là bạn có thể thử nhiều kích thước từ cùng một Model mà không nhất thiết phải huấn luyện một Model riêng cho từng kích thước.
+
+Để có kết quả Semantic Search đáng tin cậy, embedding phải được tạo bởi Model hỗ trợ Matryoshka.
+
+9.4 Normalize sau khi Truncate
+Một bước quan trọng là chuẩn hóa vector sau khi cắt.
+
+Tại sao cần làm điều này?
+
+Khi cắt vector, độ dài (Norm) của vector có thể thay đổi. Nếu sử dụng Cosine Similarity thì việc chuẩn hóa giúp vector có Norm bằng 1 và thuận tiện khi tính Dot Product.
+
+Lưu ý: Một số Model hoặc thư viện đã tự động Normalize Embeddings. Bạn cần kiểm tra tài liệu của Model để tránh thực hiện không cần thiết.
+
+9.5 Matryoshka và Vector Database
+Khi đưa Matryoshka Embeddings vào Vector Database, bạn cần lưu ý một điểm:
+    Vector Database cần biết chính xác số chiều của Vector được lưu trong mỗi Vector Field.
+
+Có hai cách triển khai phổ biến.
+Cách 1: Tạo Collection riêng cho từng kích thước
+
+Ưu điểm:
+- Dễ benchmark.
+- Dễ lựa chọn cấu hình phù hợp.
+- Mỗi Collection có Index riêng.
+Nhược điểm:
+- Có thể phải lưu trữ nhiều bản vector.
+- Tăng chi phí quản lý dữ liệu.
+
+
+Cách 2: Sử dụng Multiple Named Vectors
+Một số Vector Database như Qdrant hỗ trợ nhiều Vector Fields trong cùng một Point.
+
+Khi đó, bạn có thể chọn Vector Field phù hợp cho từng truy vấn.
+
+
+Điểm quan trọng: các vector ở những kích thước khác nhau phải được tạo từ cùng một Model hỗ trợ Matryoshka và có cùng cách xử lý tương ứng.
+
+9.6 Matryoshka Embeddings khác gì với PCA và Quantization?
+
+Kỹ thuật	    Cách hoạt động	                                                Mục tiêu
+Matryoshka	    Lấy prefix của Embedding được huấn luyện theo nhiều kích thước	Giảm số chiều
+PCA	            Biến đổi dữ liệu sang các thành phần chính	                    Giảm chiều dữ liệu
+Quantization	Biểu diễn giá trị vector bằng dạng số ít bit hơn	            Giảm bộ nhớ
+
+Matryoshka
+    Giữ lại một số chiều đầu tiên.
+
+PCA – Principal Component Analysis
+    PCA sử dụng phép biến đổi toán học để tìm những hướng có phương sai lớn trong dữ liệu.
+    Khác với Matryoshka, PCA không đơn giản là cắt bỏ các chiều cuối. Nó tạo ra một không gian biểu diễn mới.
+
+Quantization
+    Quantization giảm độ chính xác biểu diễn của từng phần tử vector.
+    Ví dụ:
+    - float32: 32 bits.
+    - float16: 16 bits.
+    - int8: 8 bits.
+    - binary: thường sử dụng 1 bit cho mỗi chiều.
+
+
+Một điểm cần nhớ:
+- Matryoshka giảm số chiều.
+- Quantization giảm số bits trên mỗi chiều.
+- PCA biến đổi không gian vector.
+
+9.7 Đánh giá chất lượng Matryoshka Embeddings
+Làm thế nào để quyết định nên sử dụng 256, 512 hay 1.024 chiều?
+
+Bạn cần thực hiện Benchmark trên Dataset thực tế.
+
+Ví dụ:
+Dimensions	Recall@10	Storage / 1M vectors
+128	        82%	        0.512 GB
+256	        89%	        1.024 GB
+512	        94%	        2.048 GB
+1.024	    97%	        4.096 GB
+
+Bạn có thể nhận thấy:
+- 128 chiều tiết kiệm bộ nhớ nhất nhưng Recall thấp hơn.
+- 256 chiều là lựa chọn cân bằng trong ví dụ.
+- 1.024 chiều có Recall cao nhất nhưng cần nhiều bộ nhớ hơn.
+Không nên chọn số chiều chỉ dựa vào Storage. Bạn cần đánh giá cả:
+    1. Retrieval Quality.
+    2. Search Latency.
+    3. Index Memory.
+    4. Embedding Storage.
+    5. Chi phí vận hành.
+Một lưu ý quan trọng: Nếu sử dụng HNSW, bạn cũng cần benchmark lại Index sau khi thay đổi số chiều. Hiệu quả thực tế không chỉ phụ thuộc vào kích thước vector.
+
+9.8 Khi nào nên sử dụng Matryoshka Embeddings?
+
+Trường hợp	                                Có nên cân nhắc?
+Hàng triệu Documents	                    Có
+Muốn giảm RAM và Storage	                Có
+Vector Search cần tốc độ cao	            Có
+Dataset nhỏ, không có vấn đề về tài nguyên	Chưa chắc cần
+Model không hỗ trợ Matryoshka	            Không nên tùy tiện truncate
+
+Đối với hệ thống RAG, Matryoshka có thể hữu ích khi bạn cần cân bằng giữa:
+- Retrieval Quality.
+- Search Speed.
+- Storage Cost.
+Đây là một kỹ thuật tối ưu hóa khá thực tế khi hệ thống AI bắt đầu mở rộng quy mô.
+
+
+Tổng kết:
+Matryoshka Embeddings cho phép sử dụng Embedding ở nhiều kích thước.
+MRL huấn luyện Model để các prefix của Vector vẫn giữ được thông tin hữu ích.
+Truncate giúp giảm số chiều vector.
+Giảm số chiều có thể tiết kiệm Storage và tăng tốc Vector Search
+Không phải mọi Embedding Mdel đều hỗ tợ Matryoshka
+Cần benchmark Recall, Latency và Memory để lựa chọn số chiều phù hợp
 
