@@ -1157,3 +1157,143 @@ Giảm số chiều có thể tiết kiệm Storage và tăng tốc Vector Searc
 Không phải mọi Embedding Mdel đều hỗ tợ Matryoshka
 Cần benchmark Recall, Latency và Memory để lựa chọn số chiều phù hợp
 
+
+10. Binary Quantization - Lượng tử hóa nhị phân
+Kỹ thuật này giảm lượng thông tin cần lưu trữ cho mỗi chiều của Embedding.
+
+10.1. Vấn đề: Embeddings chiếm nhiều bộ nhớ
+Giả sử một embedding có 1.024 dimensions.
+
+Thông thường, mỗi dimension được lưu dưới dạng float32, tức là sử dụng 32 bits.
+    1024 x 32 = 32768 bits
+
+Tương đương:
+    32768 / 8 = 4096 bytes
+
+như vậy, mỗi vector cần khoảng 4KB.
+
+Nếu có 1 triệu vector:
+    1000000 x 4KB ~ 4GB
+
+Đây mới chỉ là dữ liệu vector, chưa tính metadata và index của Vector Database.
+
+Với hệ thống RAG có hàng triệu hoặc hàng chục triệu documents, chi phí lưu trữ và tìm kiếm có thể tăng đáng kể.
+
+Binary Quantization được sử dụng để giải quyết vấn đề này.
+
+10.2. Binary Quantization là gì?
+Binary Quantization (BQ) là kỹ thuật chuyển mỗi giá trị trong embedding thành 1 bit nhị phân.
+
+10.3. Tiết kiệm bộ nhớ như thế nào?
+Binary Quantization có thể giảm dung lượng vector khoảng 32 lần so với Float32.
+
+Ví dụ:
+- Float32: 4 KB/vector.
+- Binary: 128 bytes/vector.
+- 1 triệu vectors: khoảng 4 GB giảm xuống 128 MB.
+Đây là lợi ích rất lớn khi xây dựng hệ thống Semantic Search hoặc RAG quy mô lớn.
+
+10.4. Hamming Distance – Đo độ tương đồng giữa Binary Vectors
+Khi sử dụng Float32, chúng ta thường dùng Cosine Similarity hoặc Euclidean Distance.
+
+Nhưng khi embedding đã được chuyển thành binary, một phương pháp thường dùng là Hamming Distance.
+
+Hamming Distance đo số lượng vị trí mà hai binary vectors khác nhau.
+
+VD:
+A = 1 0 1 1 0 1 0 0
+B = 1 1 1 0 0 1 1 0
+    ─ ─ ─ ─ ─ ─ ─ ─
+
+So sánh từng vị trí:
+A = 1 0 1 1 0 1 0 0
+B = 1 1 1 0 0 1 1 0
+      X   X       X
+
+Có 3 vị trí khác nhau.
+    HammingDistance(A,B)=3
+
+Nguyên tắc:
+- Hamming Distance thấp → hai vectors giống nhau hơn.
+- Hamming Distance cao → hai vectors khác nhau hơn.
+
+Với 2 vector có cùng số dimensions d, có thể chuẩn hóa thành:
+                      HammingDistance(A,B)  
+    Similarity = 1 - ----------------------
+                               d
+
+Lưu ý: Đây là similarity dựa trên tỷ lệ bit trùng nhau, không phải Cosine Similarity ban đầu.
+
+10.6. Binary Quantization trong RAG
+Một vấn đề của Binary Quantization lf khi chuyển Float32 thành Binary, chúng ta mất thông tin về độ lớn của các giá trị.
+
+Ví dụ:
+    Original:
+    [0.91, 0.72, -0.83, -0.21]
+
+    Binary:
+    [1,    1,     0,     0]
+
+Hai giá trị 0.91 và 0.72 đều biến thành 1.
+
+Thông tin về độ lớn đã bị mất.
+
+Điều này có thể khiến kết quả tìm kiếm kém chính xác hơn.
+
+Giải pháp: Two-stage Retrieval
+
+Một kiến trúc thường được sử dụng là kết hợp Binary Quantization với Rescoring.
+
+User Query
+    Ví dụ: "How does JWT authentication work?"
+
+Query Embedding
+    Chuyển query thành embedding
+
+Stage 1: Binary Retrieval
+    Fast Search
+    Dùng binary vectors + Hamming Distance
+    Top 100 candidates
+
+Stage 2: Rescoring
+    Higher Precision
+    Dùng original vectors hoặc representation có độ chính xác cao hơn để tính lại similarity
+    Top 10 documents
+
+LLM Generation
+    Đưa các documents phù hợp vào context để sinh câu trả lời
+
+
+Giải thích:
+    1. Người dùng gửi query.
+    2. Hệ thống tạo query embedding.
+    3. Binary Retrieval tìm nhanh 100 documents có khả năng liên quan.
+    4. Rescoring tính lại độ tương đồng với biểu diễn có độ chính xác cao hơn.
+    5. Chọn 10 documents tốt nhất.
+    6. Đưa vào LLM để tạo câu trả lời.
+
+Điểm quan trọng: Binary Quantization giúp Stage 1 tìm kiếm nhanh và tiết kiệm bộ nhớ. Rescoring giúp cải thiện chất lượng kết quả.
+
+10.7. Khi nào nên sử dụng Binary Quantization?
+Nên cân nhắc khi:
+    Dataset có hàng triệu hoặc hàng chục triệu vectors
+    chi phí RAM và storage là vấn đề lớn
+    cần tìm kiếm vector với tốc độ cao
+    có thể chấp nhận một mức suy giảm Recall ở bước retrieval đầu tiên
+    có khả năng triển khai Rescoring để cải thiện chất lượng
+
+Không nên áp dụng 1 cách máy móc khi:
+    Dataset nhỏ, Float32 vẫn đáp ứng tốt
+    Yêu cầu độ chính xác tìm kiếm cao
+    Model embedding không tương thích tốt với phương pháp Quantization
+    chưa có benchmark để đánh giá mức suy giảm chất lượng
+
+Trong thực tế, cần benchmark Recall@K, latency, RAM, storage và chất lượng cuối cùng của RAG. Không phải cứ nén 32 lần thì toàn bộ hệ thống sẽ nhanh hơn 32 lần.
+
+Tổng kết:
+Binary Quantization chuyển đổi dimension thành 1 bit.
+Float32 dùng 32 bits/dimension, Binary chỉ dùng 1bit/dimension
+Hamming distance thường được sử dụng để so sánh binary vectors.
+Binary Retrieval nhanh và tiết kiệm bộ nhớ nhưng có thể giảm độ chính xác
+Rescoring giúp cải thiện chất lượng kết quả trước khi đưa context vào LLM
+
