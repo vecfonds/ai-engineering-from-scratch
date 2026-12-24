@@ -1297,3 +1297,41 @@ Hamming distance thường được sử dụng để so sánh binary vectors.
 Binary Retrieval nhanh và tiết kiệm bộ nhớ nhưng có thể giảm độ chính xác
 Rescoring giúp cải thiện chất lượng kết quả trước khi đưa context vào LLM
 
+
+11. Đánh giá chất lượng Semantic Search
+Một hệ thống Semantic Search không thể chỉ đánh giá bằng cách nhìn vài kết quả rồi kết luận tốt hay không.
+Chúng ta cần một bộ dữ liệu kiểm thử gồm:
+    Query: câu hỏi tìm kiếm
+    Relevant Documents: các tài liệu thực sự phù hợp
+    Retrieved Documents: các tài liệu hệ thống tìm được
+
+Ví dụ:
+Query	                    Relevant Documents
+How to implement JWT?	    Document A, B
+How to deploy Docker?	    Document C, D
+How to connect PostgreSQL?	Document E
+
+11.1 Precision@K
+Đo tỷ lệ kết quả tìm được trong Top-K thực sự liên quan.
+                  Relevant documents in Top-K
+    Precision@K = ----------------------------
+                               K
+
+11.2 Recall@K
+Đo tỷ lệ tài liệu liên quan được tìm thấy trong Top-K.
+                Relevant documents in Top-K
+    Recall@K = -----------------------------
+                Total relevant documents
+
+Ví dụ:
+    - Có tổng cộng 4 documents liên quan.
+    - Top-5 tìm được 3 documents liên quan.
+
+    Recall@5=3/4=0.75
+
+Phân biệt:
+    Precision cao: ít kết quả không liên quan
+    Recall cao: ít bỏ sót tài liệu liên quan
+
+Trong RAG, Recall ở bước retrieval thường rất quan trọng: nếu tài liệu cần thiết không được retrieve, LLM sẽ không cso đủ context để trả lời.
+
