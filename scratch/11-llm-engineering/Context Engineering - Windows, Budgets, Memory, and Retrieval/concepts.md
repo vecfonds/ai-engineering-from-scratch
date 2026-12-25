@@ -78,3 +78,36 @@ Một Context chứa 10.000 tokens thực sự liên quan đôi khi tốt hơn C
 Engineering Insight: Context Engineering không phải đưa càng nhiều thông tin vào model càng tốt. Mục tiêu là tối đa hóa tỷ lệ thông tin hữu ích trên tổng context.
 
 
+3. Loss-in-the-Middle Problem
+3.1 Loss-in-the-Middle là gì?
+khi Context Window chứa rất nhiều thông tin, LLM có xu hướng xử lý thông tin ở đầu và cuối context tốt hơn thông tin nằm ở giữa.
+
+Hiện tượng này gọi là Loss-in-the-Middle.
+
+3.2. Tại sao vấn đề này quan trọng?
+Giả sử bạn xây dựng một RAG Application cho tài liệu ngân hàng.
+
+Người dùng hỏi:
+What is the maximum transaction limit?
+
+Hệ thống tìm được 5 documents:
+Document	Relevance Score
+Document A	0.95
+Document B	0.60
+Document C	0.20
+Document D	0.80
+Document E	0.50
+
+Document A quan trọng nhất, Document C ít quan trọng nhất.
+
+Nếu đưa tất cả vào context theo thứ tự ngẫu nhiên, LLM có thể không chú ý đúng mức đến thông tin quan trọng.
+
+3.3 Cách giải quyết
+Một chiến lược gọi là Context Reordering:
+    thông tin quan trọng nhất đặt đầu
+    thông tin quan trọng tiếp theo đặt ở cuối
+    thông tin ít quan trọng đặt ở giữa
+
+Lưu ý: Đây là một heuristic, không phải quy luật bắt buộc cho mọi model. Cách sắp xếp tốt nhất cần được đánh giá trên model và tác vụ thực tế.
+
+
