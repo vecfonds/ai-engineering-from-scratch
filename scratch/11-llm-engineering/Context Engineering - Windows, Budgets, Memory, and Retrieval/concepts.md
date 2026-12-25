@@ -44,3 +44,37 @@ Context Engineering sẽ quyết định:
     có cần đưa thông tin khác hàng vào context không?
     làm thế nào đẻ không đưa dữ liệu không liên quan vào LLM?
 
+
+2. Context Window - không gian làm việc của LLM
+2.1 Context window là gì?
+Context Window là giới hạn lượng token mà 1 LLM có thể tiếp nhận trong 1 lần xử lý.
+
+VD: 1 model có Context Window 128k tokens nghĩa là nó có thể xử lý 1 lượng context tối đa khoảng 128.000 tokens theo giới hạn của model.
+
+Hãy tưởng tượng Context Window giống như RAM của máy tính:
+    RAM có giới hạn
+    không thể tải tất cả dữ liệu vào RAM
+    phải lựa chọn dữ liệu cần thiết
+    dữ liệu không quan trọng nên được loại bỏ
+Context Window cũng tương tự.
+
+2.2 Các thành phần chiếm context window
+
+Giả sử một AI Coding Assistant có Context Window 128K tokens.
+
+Thành phần	            Token
+System Prompt	        500
+Tool Definitions	    8.000
+Retrieved Documents	    4.000
+Conversation History	6.000
+User Query	            200
+Generation Budget	    4.000
+Tổng cộng	            22.700
+
+Điều quan trọng: không phải Context Window càng đầy thì kết quả càng tốt.
+
+Một Context chứa 10.000 tokens thực sự liên quan đôi khi tốt hơn Context chứa 100.000 tokens nhưng có nhiều thông tin nhiễu.
+
+Engineering Insight: Context Engineering không phải đưa càng nhiều thông tin vào model càng tốt. Mục tiêu là tối đa hóa tỷ lệ thông tin hữu ích trên tổng context.
+
+
