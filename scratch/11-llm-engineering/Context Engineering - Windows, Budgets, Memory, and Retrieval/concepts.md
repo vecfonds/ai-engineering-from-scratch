@@ -111,3 +111,94 @@ Một chiến lược gọi là Context Reordering:
 Lưu ý: Đây là một heuristic, không phải quy luật bắt buộc cho mọi model. Cách sắp xếp tốt nhất cần được đánh giá trên model và tác vụ thực tế.
 
 
+4. Context Components
+Một Context hoàn chỉnh thường bao gồm những thành phần sau:
+
+4.1 System Prompt
+System Prompt xác định:
+    Vai trò của AI
+    Hành vi cần tuân thủ
+    Những giới hạn và quy tắc
+    cách xử lý các yêu cầu
+
+System Prompt thường được đặt ở đầu context và duy trì qua các lượt hội thoại.
+
+VD:
+    system_prompt = """
+    You are a banking assistant.
+
+    Rules:
+    - Provide accurate information.
+    - Never invent transaction data.
+    - Use available tools to retrieve transaction details.
+    - Protect customer information.
+    """
+
+4.2 Tool Definitions
+Tool Definitions mô tả những công cụ mà LLM có thể sử dụng.
+
+Mỗi Tool Definition đều tiêu tốn tokens.
+Nếu bạn có 50 tools, nhưng câu hỏi hiện tại chỉ cần 2 tools, việc đưa cả 50 vào context là lãng phí.
+Giải pháp: Dynamic Tool Selection - chỉ lựa chọn những tools cần thiết.
+
+VD:
+    tools = [
+        {
+            "name": "get_transaction",
+            "description": "Retrieve transaction details",
+            "parameters": {
+                "transaction_id": "string"
+            }
+        },
+        {
+            "name": "get_account_balance",
+            "description": "Retrieve account balance",
+            "parameters": {
+                "account_id": "string"
+            }
+        }
+    ]
+
+4.3 Retrieved Context
+Đây là dữ liệu được lấy từ bên ngoài và đưa vào LLM.
+
+VD:
+    Documents từ Vector Database
+    Nội dung từ website
+    Source code
+    Database records
+    API responses
+
+Trong RAG, Retrieved Context chính là phần kiến thức được truy xuất để bổ sung cho LLM.
+
+4.4 Conversation History
+Lịch sử hội thoại giúp LLM hiểu được ngữ cảnh trước đó.
+
+Nếu không có Conversation History, LLM có thể không hiểu câu hỏi cuối cùng đang đề cập đến vấn đề gì.
+
+Tuy nghiên, giữ toàn bộ lịch sử hội thoại sẽ khiến Context ngày càng lớn.
+
+4.5 Few-shot Examples
+Few-shot Examples là các ví dụ Input/Output được đưa vào context để hướng dẫn LLM cách thực hiện nhiệm vụ.
+
+Khi nhận Input mới, LLM có thể dựa vào các ví dụ để tạo kết quả theo format mong muốn.
+
+4.6 Generation Budget
+Đây là lượng tokens dành riêng cho LLM tạo câu trả lời.
+
+Nếu bạn sử dụng toàn bộ 128.000 tokens cho input, model sẽ không còn đủ không gian cho output.
+
+Điểm cần nhớ: phải luôn dành 1 phần token budget cho Generation.
+
+Tổng kết:
+Context Engineering: thiết kế toàn bộ thông tin đưa vào LLM
+Context Window: giới hạn tokens model có thể xử lý
+Token Budget: phân bổ token cho từng thành phần
+Loss-in-the-Middle: khó truy xuất thông tin ở giữa context dài
+System Prompt: quy định hành vi của LLM
+Tool Definitions: mô tả các công cụ LLM có thể sử dụng
+Retrieved Context: dữ liệu được truy xuất từ bên ngoài
+Conversation History: lịch sử hội thoại
+Few-shot Examples: ví dụ hướng dẫn LLM
+Generation Budget: Tokens dành cho câu trả lời
+
