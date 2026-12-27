@@ -202,3 +202,137 @@ Conversation History: lịch sử hội thoại
 Few-shot Examples: ví dụ hướng dẫn LLM
 Generation Budget: Tokens dành cho câu trả lời
 
+
+Làm thế nào để LLM duy trì được ngữ cảnh khi cuộc hội thoại ngày càng dài, nhưng không vượt quá Context Window?
+Đây là nhiệm vụ của Context Compression và Memory Systems.
+
+7. Context Compression
+7.1 Context Compression là gì?
+Context Compression là quá trình giảm lượng thông tin đưa vào Context Window nhưng vẫn cố gắng giữa lại những thông tin quan trọng đối với nhiệm vụ.
+
+Ví dụ, người dùng trò chuyện với AI Assistant:
+
+    User: I am building a Java Spring Boot application.
+
+    Assistant: What database are you using?
+
+    User: PostgreSQL.
+
+    Assistant: What authentication method?
+
+    User: JWT.
+
+    Assistant: What is the problem?
+
+    User: My login API returns 401.
+
+    Assistant: Are you using Spring Security?
+
+    User: Yes, Spring Security 6.
+
+
+Sau nhiều lượt hội thoại, lịch sử có thể chứa hàng chục nghìn tokens.
+Tuy nhiên. khi cần hỗ trợ sửa lỗi login API, LLM chủ yếu cần nhớ:
+    Project:
+    - Java Spring Boot
+    - PostgreSQL
+    - Spring Security 6
+    - JWT authentication
+
+    Current issue:
+    - Login API returns 401
+
+Chúng ta đã giảm lượng thông tin nhưng vẫn giữ được những dữ liệu quan trọng.
+
+7.2 Ba phương pháp Context Compression
+A. Truncation
+Truncation là cắt bỏ 1 phần Context, thường là những thông tin cũ nhất.
+
+VD:
+Original History: 
+    Message 1: Hello.
+    Message 2: How are you?
+    Message 3: I am building a Java project.
+    Message 4: I use PostgreSQL.
+    Message 5: My login API returns 401.
+
+Sau Truncation:
+    Message 3: I am building a Java project.
+    Message 4: I use PostgreSQL.
+    Message 5: My login API returns 401.
+
+Ưu điểm:
+    đơn giản
+    nhanh
+    không cần gọi LLM để tóm tắt
+
+Nhược điểm:
+    có thể mất thông tin quan trọng
+    không hiểu được mức độ quan trọng của từng Message
+    có thể mất thông tin cần thiết nằm ở đầu hội thoại
+
+B. Summarization
+Summarization là sử dụng LLM để tóm tắt lịch sử hội thoại thành 1 nội dung ngắn hơn.
+
+VD:
+Origin:
+    User: I am building an e-commerce application.
+    User: The backend uses Spring Boot.
+    User: The frontend uses ReactJS.
+    User: The database is MySQL.
+    User: I use JWT for authentication.
+    User: I want to implement Google Login.
+    User: I also need role-based authorization.
+
+Summarized:
+    Project: E-commerce application.
+
+    Tech Stack:
+    - Backend: Spring Boot
+    - Frontend: ReactJS
+    - Database: MySQL
+
+    Authentication:
+    - JWT
+    - Planning Google Login
+
+    Authorization:
+    - Role-based access control
+
+Ưu điểm:
+    giữ được ý nghĩa tổng thể
+    giảm lượng tokens
+    có thể loại bỏ thông tin trùng lặp
+
+nhược điểm:
+    có thể bỏ sót chi tiết
+    có thể làm sai lệch thông tin khi tóm tắt
+    tốn thêm chi phí và thời gian gọi LLM
+
+C. Sliding Window 
+Sliding Window là kỹ thuật chỉ giữ lại 1 số lượng Message gần nhất trong Context.
+
+Ưu điểm:
+    dễ triển khai
+    context có kích thước tương đối ổn định
+    giữ được thông tin gần nhất
+
+Nhược điểm:
+    có thể mất thông tin quan trọng từ những Message cũ
+    không hiểu ngữ nghĩa hoặc mức độ liên quan của Message
+
+7.3 So sánh 3 phương pháp
+Tiêu chí	    Truncation	    Summarization	    Sliding Window
+Cách hoạt động	Cắt bỏ	        Tóm tắt	            Giữ N messages gần nhất
+Giữ ý nghĩa	    Không đảm bảo	Tương đối tốt	    Giữ nguyên phần còn lại
+Chi phí LLM	    Không bắt buộc	Có	                Không bắt buộc
+Triển khai	    Dễ	            Trung bình	        Dễ
+Rủi ro	        Mất thông tin	Sai lệch tóm tắt	Mất thông tin cũ
+
+Engineering Insight: trong ứng dụng thực tế, bạn có thể kết hợp cả 3 phương pháp thay vì chỉ sử dụng 1 phương pháp.
+
+VD:
+    Sliding Window để giữ các Message gần nhất
+    Summarization để lưu thông tin từ các cuộc hội thoại cũ
+    Truncation để loại bỏ những dữ liệu không cần thiết
+
