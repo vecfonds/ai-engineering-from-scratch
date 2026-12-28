@@ -336,3 +336,83 @@ VD:
     Summarization để lưu thông tin từ các cuộc hội thoại cũ
     Truncation để loại bỏ những dữ liệu không cần thiết
 
+
+8. Các chiến lược Context Compression nâng cao
+8.1 Relevance Filtering
+Relevance Filtering là quá trình đánh giá mức độ liên quan của thông tin đối với câu hỏi hiện đại, sau đó loại bỏ những thông tin không cần thiết.
+
+Kỹ thuật này đặc biệt quan trọng trong RAG.
+
+Ví dụ:
+    Người dùng hỏi:
+    How does JWT authentication work in Spring Security?
+
+Hệ thống RAG tìm được 5 documents:
+Document	Nội dung	                    Relevance
+D1	        JWT Authentication	            0.95
+D2	        Spring Security Filter Chain	0.92
+D3	        PostgreSQL Indexing	            0.15
+D4	        Password Encryption	            0.75
+D5	        ReactJS Components	            0.10
+
+Giả sử Threshold = 0.70.
+Hệ thống chỉ giữ lại:
+    - D1: 0.95
+    - D2: 0.92
+    - D4: 0.75
+
+Có nhiều cách tính Relevance Socre:
+    Keyword Matching: so sánh từ khóa giữa Query và Document
+    Semantic Similarity: sử dụng Embeddings để đo độ tương đồng ngữ nghĩa
+    Cross-Encoder Reranking: dùng model để đánh giá trực tiếp mức độ liên quan giữa Query và Document
+
+Trong thực tế, Semantic Similarity kết hợp Reranking thường hữu ích hơn việc chỉ so sánh từ khóa.
+
+Lưu ý: Không nên chọn Threshold tùy tiện. Nếu Threshold quá cao, hệ thống có thể loại bỏ cả tài liệu thực sự cần thiết.
+
+8.2 Tool Pruning
+Tool Pruning là quá trình loại bỏ những Tool Definitions không cần thiết khỏi Context.
+
+Hãy tưởng tượng bạn xây dựng một AI Agent có 50 tools:
+- 10 tools liên quan đến Code.
+- 10 tools liên quan đến Database.
+- 10 tools liên quan đến Email.
+- 10 tools liên quan đến Calendar.
+- 10 tools liên quan đến Web Search.
+
+Người dùng hỏi:
+Find the bug in my login function.
+
+LLM chỉ cần những công cụ liên quan đến Code.
+
+Không cần đưa các công cụ Calendar hay Email vào Context.
+
+Lợi ích: 
+    Giảm số lượng Tokens
+    giảm chi phí API
+    Giúp model tập trung vào các công cụ phù hợp
+    Giảm nguy cơ lựa chọn nhầm tool
+
+8.3 Recursive Summarization
+Recursive Summarization là kỹ thuật tóm tắt theo nhiều cấp độ.
+
+Thay vì đưa 1 tài liệu dài trực tiếp vào LLM, chúng ta chia nhỏ tài liệu, tóm tắt từng phần rồi tiếp tục tổng hợp các bản tóm tắt.
+
+Ví dụ thực tế:
+- Bước 1: Chia tài liệu thành 6 sections.
+- Bước 2: Tóm tắt từng section.
+- Bước 3: Kết hợp 6 bản tóm tắt.
+- Bước 4: Tạo bản tóm tắt cuối cùng.
+
+Ưu điểm:
+    xử lý được tài liệu rất dài
+    giảm lượng Tokens
+    dễ quán lý tài liệu theo từng phần
+
+Nhược điểm:
+    thông tin chi tiết có thể bị mất qua nhiều cấp độ tóm tắt
+    các bản tóm tắt có thể tích lũy sai lệch
+    cần thiết kế cấu trúc summary phù hợp
+
+Engineering Insight: nếu cần trả lời câu hỏi về 1 chi tttieets cụ thể trong tài liệu 50 trang, không enen chỉ dựa vào bản tóm tắt 500 tokens. Hãy kết hợp Summary với Retrieval để lấy lại nội dung gốc khi cần.
+
