@@ -416,3 +416,110 @@ Nhược điểm:
 
 Engineering Insight: nếu cần trả lời câu hỏi về 1 chi tttieets cụ thể trong tài liệu 50 trang, không enen chỉ dựa vào bản tóm tắt 500 tokens. Hãy kết hợp Summary với Retrieval để lấy lại nội dung gốc khi cần.
 
+
+9. Memory Systems - hệ thống bộ nhớ của AI
+Giúp AI Assistant hoặc AI Agent có khả năng duy trì thông tin qua nhiều lượt hội thoại.
+
+9.1 Memory Systems là gì?
+Memory Systems là cơ chế giúp AI lưu trữ, quản lý và truy xuất thông tin đã biết để sử dụng trong hiện tại và tương lai.
+
+AI không cần yêu cầu người dùng cung cấp lại tất cả thông tin.
+
+9.2 Ba loại Memory chính
+- Short-term Memory
+- Long-term Memory
+- Episodic Memory
+
+9.3 Short-term Memory (STM)
+Short-term Memory là bộ nhớ ngắn hạn, chứa thông tin trong cuộc hội thoại hiện tại.
+
+Short-term Memory thường được lưu trực tiếp trong Conversation Context.
+
+Đặc điểm:
+    phạm vi: cuộc hội thoại hiện tại
+    dữ liệu: các messages gần đây và trạng thái đang làm việc
+    vòng đời: thường kết thúc hoặc được chuyển đổi khi phiên hội thoại kết thúc
+    quản lý: Sliding Window, Truncation, Summarization
+
+VD: Conversation History trong ChatGPT chính là một hình thức thông tin phục vụ Short-term Memory.
+
+9.4 Long-term Memory (LTM)
+Long-term Memory là bộ nhớ dài hạn, lưu trữ những thông tin có giá trị qua nhiều phiên hội thoại.
+
+Khi bắt đầu một cuộc hội thoại mới, hệ thống có thể truy xuất những thông tin phù hợp và đưa chúng vào Context.
+
+Đặc điểm:
+    phạm vi: nhiều cuộc hội thoại
+    Dữ liệu: Preferences, facts, project information 
+    vòng đời: có thể tồn tại lâu dài
+    quản lý: Database, files hoặc các hệ thống lưu trữ khác
+
+Một số cách triển khai:
+Storage	        Mục đích
+PostgreSQL	    Lưu facts và preferences có cấu trúc
+Redis	        Lưu dữ liệu truy cập nhanh
+JSON / Markdown	Lưu thông tin đơn giản
+Vector Database	Truy xuất thông tin theo ngữ nghĩa
+
+Ví dụ, một file MEMORY.md:
+    # User Preferences
+
+    - Preferred language: Vietnamese
+    - Wants step-by-step explanations
+
+    # Project
+
+    - Backend: Spring Boot
+    - Database: PostgreSQL
+    - Frontend: ReactJS
+
+Khi Agent khởi động, nó có thể đọc file này để lấy thông tin cần thiết.
+
+9.5 Episodic Memory
+Episodic Memory lưu lại những sự kiện hoặc trải nghiệm cụ thể trong quá khứ.
+
+VD:
+    Episode 1:
+
+    Date: December 20
+
+    Task: Debug Spring Security.
+
+    Problem:
+    Login API returned 401.
+
+    Cause:
+    JWT authentication filter was not configured correctly.
+
+    Solution:
+    Fixed the filter chain configuration.
+
+
+Sau đó, vào ngày khác, người dùng gặp vấn đề tương tự:
+    User: My Spring Boot login API returns 401 again.
+
+Hệ thống có thể truy xuất Episode 1 để tìm kinh nghiệm xử lý trước đó.
+
+Đặc điểm:
+    lưu lại sự kiện cụ thể
+    có thông tin về thời gian và hoàn cảnh
+    có thể chứa vấn đề, nguyên nhân và cách giải quyết
+    thường được truy xuất bằng Embeddings và Semantic Similarity
+
+9.6. So sánh ba loại Memory
+
+Tiêu chí	Short-term	                    Long-term	                    Episodic
+Mục đích	Nhớ cuộc hội thoại hiện tại	    Nhớ thông tin lâu dài	        Nhớ sự kiện quá khứ
+Dữ liệu	    Recent messages	                Facts, preferences	            Experiences
+Phạm vi	    Session	                        Nhiều sessions	                Nhiều sessions
+Truy xuất	Trực tiếp	                    Theo key hoặc semantic search	Theo sự tương đồng
+Ví dụ	    Câu hỏi trước đó	            User thích Python	            Đã sửa lỗi JWT
+
+Short-term: What are we talking about now? - Current conversation
+Long-term: What do we know about the user or project? - User and project fcts
+Episodic: What happened in the past? - Past debugging experiences
+
+Lưu ý: không phải lúc nào cũng cần đưa cả 3 loại Memory vào Context. Hệ thống nên chỉ lấy những thông tin liên quan đến nhiệm vụ hiện tại.
+
+
+
