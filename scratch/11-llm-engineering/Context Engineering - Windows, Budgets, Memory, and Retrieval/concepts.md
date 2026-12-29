@@ -522,4 +522,103 @@ Episodic: What happened in the past? - Past debugging experiences
 Lưu ý: không phải lúc nào cũng cần đưa cả 3 loại Memory vào Context. Hệ thống nên chỉ lấy những thông tin liên quan đến nhiệm vụ hiện tại.
 
 
+10. Dynamic Context Assembly
+10.1 Dynamic Context Assembly là gì?
+Dynamic Context Assembly là quá trình xây dựng Context một cách linh hoạt dựa trên câu hỏi hiện tại, thay vì sử dụng 1 Context cố định cho mọi yêu cầu.
 
+Context được xây dựng lại tùy theo từng câu hỏi.
+
+Dynamic Context Assembly giúp tiết kiệm tài nguyên và tăng chất lượng thông tin đưa vào LLM.
+
+10.2 Quy trình 6 bước
+Classify Query Intent
+    Xác định mục đích của câu hỏi: Code, Research, Email, Calendar, Data,...
+Select Relevant Tools
+    Chỉ chọn các tools cần thiết cho nhiệm vụ
+Retrieve Relevant Documents
+    Truy xuất tài liệu phù hợp, không lấy 1 tập documents cố định
+Include Relevant History
+    chọn những lượt hội thoại có liên quan
+Add Few-shot Examples
+    Chọn các ví dụ phù hợp với loại nhiệm vụ
+Order by Importance
+    Đặt thông tin quan trọng ở vị trí phù hợp trong Context
+
+10.3 Ví dụ thực tế
+Bạn xây dựng một AI Assistant hỗ trợ Software Engineer.
+
+Người dùng hỏi:
+    Find the bug in my Spring Boot authentication service.
+
+Hệ thống sẽ xử lý:
+Bước	Hành động
+1	    Intent = Code / Debug
+2	    Chọn read_file, search_code, run_command
+3	    Retrieve tài liệu Spring Security, JWT
+4	    Lấy lịch sử liên quan đến authentication
+5	    Thêm ví dụ Debugging
+6	    Sắp xếp Context theo mức độ quan trọng
+
+Kết quả: LLM nhận được 1 Context tập trung vào vấn đề Authentication thay vì phải xử lý tất cả thông tin trong hệ thống.
+
+11. Ứng dụng Context Engineering trong thực tế
+11.1 Claude Code - AI Coding Agent
+Claude Code không đưa toàn bộ codebase vào Context ngay từ đầu.
+Thay vào đó:
+    System Prompt chứa các quy tắc hoạt động
+    Tool Definitions cung cấp khả năng thao tác
+    khi cần đọc file, nội dung file được đưa vào Context
+    Khi cần tìm kiếm, kết quả tìm kiếm được bổ sung
+    lịch sử cũ có thể được tóm tắt
+    CLAUDE.md cung cấp thông tin dự án lâu dài
+
+Đây là ví dụ về Context được quản lý theo nhu cầu.
+
+11.2 Cursor - AI Code Editor
+Cursor có thể index codebase và sử dụng Embeddings để tìm những đoạn code liên quan đến câu hỏi.
+
+Ví dụ:
+
+Bạn có một codebase gồm 500.000 dòng code.
+
+Thay vì đưa toàn bộ code vào LLM, hệ thống tìm các đoạn code liên quan và chỉ đưa một số đoạn phù hợp vào Context.
+
+Đây là mô hình:
+    Index -> Retrieve -> Context
+
+11.3 RAG as Context Engineering
+RAG không đơn thuần là một kỹ thuật tìm kiếm tài liệu.
+
+Mục tiêu cuối cùng của RAG là đưa đúng thông tin vào Context Window tại đúng thời điểm.
+
+RAG Pipeline
+    Documents
+    Chunking
+    Embeddings
+    Retrieval + Reranking
+    Context Window
+    LLM Generation
+
+Các kiến thức đã học kết nối với nhau:
+    Tokenizer: đếm và xử lý tokens
+    Embeddings: biểu diễn dữ liệu thành Vector
+    Retrieval: tìm kiếm dữ liệu liên quan
+    Rerankinng: xếp hạng kết quả
+    Context Engineering: quyết định dữ liệu nào vào Context
+    Prompt Engineering: hướng dẫn LLM xử lý Context
+
+Tổng kết:
+Context Window: giới hạn tokens của Model
+Token budget: phân bổ tokens
+Loss-in-the-Middle: vấn đề vị trí thông tin
+Context Compresstion: giảm lượng thông tin
+Truncation: cắt bỏ thông tin
+Summarization: tóm tắt thông tin
+Sliding Window: giữ các Message gần nhất
+Relevance Filtering: lọc thông tin liên quan
+Tool Pruning: loại bỏ tools không cần thiết
+Recursive Summarization: tóm tắt nhiều cấp
+Shot-term Memory: bộ nhớ phiên hiện tại
+Long-term Memory: bộ nhớ dài hạn
+Episodic Memory: bộ nhớ sự kiện
+Dynamic Context Assembly: xây dựng Context theo từng Query 
