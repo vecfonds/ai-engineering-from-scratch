@@ -39,3 +39,31 @@ Khi khách hàng đặt câu hỏi:
 
 Điểm quan trọng: LLM không cần phải học thuộc tài liệu ngân hàng. Hệ thống chỉ cần cung cấp tài liệu phù hợp ngay tại thời điểm người dùng đặt câu hỏi.
 
+
+2. RAG hoạt động như thế nào?
+RAG có 4 bước chính:
+    User Query: người dùng đặt câu hỏi
+    Retrieve: tìm kiếm các đoạn tài liệu liên quan
+    Augment Prompt: đưa tài liệu tìm được vào Prompt
+    Generate: LLM tạo câu trả lời dựa trên Context
+
+RAG = Retrieve + Augment + Generate
+3 thành phần này là nền tảng của hầu hết hệ thống RAG.
+
+Hai giai đoạn quan trọng trong RAG
+Trong thực tế RAG thường được chia thành 2 giai đoạn:
+A. Indexing (Offline): Chuẩn bị dữ liệu trước khi người dùng đặt câu hỏi
+    Documents: thu thập tài liệu
+    Chunking: chia tài liệu thành các đoạn nhỏ
+    Embedding: chuyển các đoạn văn bản thành Vector
+    Storage: lưu Vector và nội dung vào Vector Database
+
+B. Query (Online): xử lý câu hỏi của người dùng
+    Embed Query: chuyển câu hỏi thành Vector
+    Vector Search: tìm kiếm những đoạn tài liệu tương đồng
+    Retrieve Top-K: lấy những đoạn phù hợp nhâtss
+    Build Prompt: đưa các đoạn tài liệu vào Prompt
+    Generate: gửi Prompt đến LLM để tạo câu trả lời
+
+Indexing không cần thực hiện lại mỗi khi người dùng đặt câu hỏi. Nó chỉ cần chạy khi có tài liệu mới hoặc tài liệu được cập nhật.
+
