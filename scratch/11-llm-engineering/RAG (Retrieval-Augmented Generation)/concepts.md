@@ -67,3 +67,20 @@ B. Query (Online): xử lý câu hỏi của người dùng
 
 Indexing không cần thực hiện lại mỗi khi người dùng đặt câu hỏi. Nó chỉ cần chạy khi có tài liệu mới hoặc tài liệu được cập nhật.
 
+3. Phân biệt RAG và Fine-tuning
+cả 2 phương pháp đều có thể giúp cải thiện ứng dụng AI, nhưng cách hoạt động hoàn toàn khác nhau.
+
+Tiêu chí	        RAG	                                Fine-tuning
+Cách hoạt động	    Cung cấp Context	                Thay đổi Model Weights
+Cập nhật kiến thức	Cập nhật tài liệu	                Cần huấn luyện lại
+Chi phí	            Thường thấp hơn	                    Có thể cao
+Truy xuất nguồn	    Có thể trích dẫn	                Khó truy vết
+Phù hợp	            Kiến thức riêng, dữ liệu thay đổi	Phong cách, hành vi, mẫu đầu ra         
+
+VD: bạn muốn chatbot biết chính sách mới nhất của Ngân hàng -> RAG
+    bạn muốn model trả lời theo 1 phong cách hoặc định dạng chuyên biệt -> Fine-tuning có thể phù hợp
+
+RAG thay đổi thông tin được cung cấp cho Model
+Fine-tuning: thay đổi các tham số bên trong Model
+
+Lưu ý: Hai phương pháp không loại trừ nhau. Một ứng dụng thực tế có thể sử dụng cả RAG và Fine-tuning.
