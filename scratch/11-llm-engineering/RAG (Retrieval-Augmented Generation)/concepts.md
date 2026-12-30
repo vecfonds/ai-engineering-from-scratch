@@ -84,3 +84,42 @@ RAG thay đổi thông tin được cung cấp cho Model
 Fine-tuning: thay đổi các tham số bên trong Model
 
 Lưu ý: Hai phương pháp không loại trừ nhau. Một ứng dụng thực tế có thể sử dụng cả RAG và Fine-tuning.
+
+2. Embedding Models trong RAG
+
+2.1. Embedding là gì?
+Embedding là kỹ thuật chuyển đổi dữ liệu (Text, Image, Audio...) thành một dãy số thực gọi là Vector, sao cho những dữ liệu có ý nghĩa hoặc đặc điểm tương tự nhau thường có các Vector gần nhau trong không gian Vector.
+
+Một số đặc điểm quan trọng:
+    Embedding Model không đơn giản chuyển từng từ thành một con số
+    Nó tạo ra vector biểu diễn ngữ nghĩa (Semantic Representation)
+    Mỗi Model có thẻ tạo Vector với số chiều (Dimensions) khác nhau
+    Vector có thể được so sánh bằng các phép toán trong không gian nhiều chiều
+
+Mỗi phần tử là một giá trị số thực.
+
+2.2 Embedding Space là gì?
+Embedding Space là không gian toán học nơi các Vector được biểu diễn.
+
+Điểm cần nhớ: Những Vector gần nhau thường biểu diễn những nội dung tương tự nhau, nhưng mức độ tương tự còn phụ thuộc vào Embedding Model, dữ liệu và cách đo khoảng cách.
+
+2.3 Các Embedding Models phổ biến
+Không phải tất cả Embedding Models đều giống nhau. Mỗi Model có kiến trúc, số chiều Vector, chất lượng tìm kiếm và chi phí khác nhau.
+
+Một số thuật ngữ cần hiểu:
+    Provider: nhà cung cấp Model
+    Dimensions: số chiều của Vector đầu ra
+    Open-weight: Model có trọng số được công khai để tải về và sử dụng theo giấy phép tương ứng
+    Multilingual: hỗ trợ nhiều ngôn ngữ
+    Domain-specific: được tối ưu cho lĩnh vực cụ thể như Code, Finance hoặc Law
+
+
+Nên chọn model nào?
+Ví dụ, khi xây dựng chatbot tiếng Việt:
+- text-embedding-3-small: Một lựa chọn đáng cân nhắc khi muốn sử dụng API.
+- BGE-M3: Đáng cân nhắc cho hệ thống đa ngôn ngữ và các kiểu truy xuất khác nhau.
+- all-MiniLM-L6-v2: Phù hợp để học tập, thử nghiệm và xây dựng prototype.
+
+Không nên chọn model chỉ dựa trên Dimensions. Model có nhiều Dimensions hơn không đồng nghĩa chắc chắn tìm kiếm tốt hơn.
+
+
