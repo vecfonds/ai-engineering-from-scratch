@@ -123,3 +123,60 @@ Ví dụ, khi xây dựng chatbot tiếng Việt:
 Không nên chọn model chỉ dựa trên Dimensions. Model có nhiều Dimensions hơn không đồng nghĩa chắc chắn tìm kiếm tốt hơn.
 
 
+3. Vector Similarity
+Sau khi Embedding Model chuyển văn bản thành Vector, hệ thống cần xác định:
+
+Vector nào gần với Vector của câu hỏi nhất?
+
+Hệ thống cần tính toán độ tương đồng giữa Query Vector và từng Document Vector, sau đó xếp hạng kết quả.
+
+Có ba phương pháp phổ biến:
+    1. Cosine Similarity.
+    2. Dot Product.
+    3. L2 Distance (Euclidean Distance).
+
+3.1. Cosine Similarity
+Cosine Similarity đo độ tương đồng giữa hai Vector bằng cách tính Cosine của góc tạo bởi chúng.
+
+Lưu ý: Cosine Similarity bằng 0 không nhất thiết có nghĩa hai câu hoàn toàn không liên quan về ngữ nghĩa.
+
+Vì sao Cosine Similarity hữu ích trong RAG?
+Hãy xem hai Vector
+Chúng có độ dài khác nhau
+
+Nhưng chúng cùng hướng.
+
+Cosine Similarity vẫn bằng 1.
+
+Điều này có nghĩa phương pháp này chỉ quan tâm đến hướng của Vector, không quan tâm độ lớn của Vector.
+
+Đây là một đặc điểm hữu ích khi so sánh các văn bản có độ dài khác nhau.
+
+3.2. Dot Product
+Dot Product (tích vô hướng) là phép nhân hai Vector theo từng phần tử tương ứng rồi cộng các kết quả lại.
+
+Điểm khác biệt với Cosine Similarity
+Dot Product bị ảnh hưởng bởi cả:
+- Hướng của Vector.
+- Độ lớn (Magnitude) của Vector.
+
+Khi nào sử dụng Dot Product?
+- Khi Magnitude mang thông tin hữu ích.
+- Khi Embedding Model được thiết kế hoặc huấn luyện để sử dụng Dot Product.
+- Khi hệ thống đã chuẩn hóa Vector thì Dot Product và Cosine Similarity cho cùng thứ hạng.
+
+3.3. L2 Distance (Euclidean Distance)
+L2 Distance đo khoảng cách đường thẳng giữa hai điểm trong không gian Vector.
+
+Hãy tưởng tượng:
+- Vector A là một điểm.
+- Vector B là một điểm khác.
+- L2 Distance là khoảng cách giữa hai điểm đó.
+
+Khác với hai phương pháp trước:
+- Cosine Similarity: Giá trị càng lớn càng tương đồng.
+- Dot Product: Thường giá trị càng lớn càng tương đồng.
+- L2 Distance: Giá trị càng nhỏ thì hai Vector càng gần nhau.
+
+Theo tài liệu, Cosine Similarity thường là lựa chọn mặc định trong RAG. Tuy nhiên, không phải hệ thống nào cũng phải sử dụng Cosine. Cần tuân theo cách Embedding Model được thiết kế và đánh giá thực nghiệm.
+
