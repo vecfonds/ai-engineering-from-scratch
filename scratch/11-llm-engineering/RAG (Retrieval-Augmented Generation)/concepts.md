@@ -180,3 +180,185 @@ Khác với hai phương pháp trước:
 
 Theo tài liệu, Cosine Similarity thường là lựa chọn mặc định trong RAG. Tuy nhiên, không phải hệ thống nào cũng phải sử dụng Cosine. Cần tuân theo cách Embedding Model được thiết kế và đánh giá thực nghiệm.
 
+
+4. Chunking Strategies
+4.1. Chunking là gì?
+Chunking là quá trình chia một tài liệu lớn thành nhiều đoạn văn bản nhỏ hơn, gọi là Chunks.
+
+Ví dụ, bạn có một tài liệu hướng dẫn sử dụng hệ thống ngân hàng dài 100 trang.
+
+Thay vì đưa toàn bộ 100 trang vào một Embedding Model, bạn chia tài liệu thành những đoạn nhỏ.
+
+Sau khi chia nhỏ:
+    1. Mỗi Chunk được chuyển thành một Vector bằng Embedding Model.
+    2. Các Vector được lưu trong Vector Database.
+    3. Khi người dùng đặt câu hỏi, hệ thống tìm những Chunks liên quan nhất.
+    4. Chỉ những Chunks phù hợp mới được đưa vào Context của LLM.
+
+Tại sao cần Chunking?
+Có 4 lý do chính:
+    1. Context Window
+    LLM có giới hạn số Token có thể tiếp nhận trong một lần xử lý.
+    Nếu đưa một tài liệu quá lớn vào Prompt, bạn có thể vượt quá Context Window hoặc tiêu tốn quá nhiều Token.
+
+    2. Retrieval Accuracy
+    Giả sử một tài liệu có 10 chủ đề khác nhau.
+    Nếu toàn bộ tài liệu chỉ được biểu diễn bằng một Vector, Vector đó có thể không đại diện tốt cho từng chủ đề riêng biệt.
+    Chia nhỏ giúp hệ thống tìm được đúng phần nội dung cần thiết.
+
+    3. Computational Efficiency
+    Thay vì truy xuất và đưa toàn bộ tài liệu vào Prompt, hệ thống chỉ cần lấy những đoạn liên quan.
+
+    4. Better Context Relevance
+    LLM nhận được thông tin tập trung hơn, hạn chế việc phải xử lý những nội dung không liên quan.
+
+4.2. Chunk Size là gì?
+Chunk Size là kích thước của mỗi Chunk.
+
+Thông thường, Chunk Size được tính bằng Token thay vì số ký tự.
+
+Chunk Size nhỏ có ưu điểm và nhược điểm gì?
+Ưu điểm:
+- Nội dung tập trung.
+- Dễ tìm kiếm thông tin cụ thể.
+- Ít thông tin thừa khi đưa vào Prompt.
+Nhược điểm:
+- Có thể mất ngữ cảnh.
+- Một câu trả lời có thể bị chia thành nhiều Chunks.
+- Có thể cần truy xuất nhiều Chunks để khôi phục thông tin đầy đủ.
+
+Chunk Size lớn có ưu điểm và nhược điểm gì?
+Ưu điểm:
+- Giữ được nhiều ngữ cảnh.
+- Ít bị chia cắt thông tin liên quan.
+- Có thể chứa đầy đủ một chủ đề.
+Nhược điểm:
+- Có thể chứa nhiều nội dung không liên quan.
+- Tốn nhiều Token khi đưa vào LLM.
+- Vector có thể đại diện cho nhiều chủ đề khác nhau, làm giảm độ chính xác của Retrieval.
+
+Kết luận: Không có một Chunk Size hoàn hảo cho mọi ứng dụng RAG.
+
+Bạn cần thử nghiệm dựa trên dữ liệu thực tế và câu hỏi người dùng.
+
+4.3. Chunk Overlap là gì?
+Đây là một khái niệm rất quan trọng.
+
+Chunk Overlap là phần nội dung được lặp lại giữa hai Chunks liên tiếp.
+
+Mục đích là tránh mất thông tin khi chia tài liệu thành các đoạn nhỏ.
+
+Tại sao cần Overlap?
+Hãy tưởng tượng một câu bị chia đôi:
+
+Chunk 1:
+Khách hàng muốn thực hiện giao dịch chuyển tiền quốc tế cần...
+
+Chunk 2:
+...cung cấp đầy đủ thông tin người thụ hưởng và mã SWIFT.
+
+Nếu không có Overlap, hai phần có thể bị tách rời và khó hiểu khi được truy xuất riêng lẻ.
+
+Overlap giúp giữ lại một phần ngữ cảnh giữa các Chunks.
+
+4.4. Fixed-size Chunking
+Fixed-size Chunking là phương pháp chia tài liệu thành các đoạn có kích thước cố định.
+
+Ví dụ:
+- Chunk Size = 500 Tokens.
+- Chunk Overlap = 50 Tokens.
+Hệ thống cứ đọc lần lượt nội dung và tạo các Chunks theo kích thước đã thiết lập.
+
+Ưu điểm
+- Dễ triển khai.
+- Tốc độ xử lý nhanh.
+- Dễ kiểm soát Chunk Size.
+- Không cần phân tích cấu trúc ngữ nghĩa phức tạp.
+Nhược điểm
+Fixed-size Chunking không quan tâm đến ranh giới ngữ nghĩa của văn bản.
+
+Ví dụ, một đoạn văn có thể bị chia giữa câu hoặc giữa một ý tưởng đang được giải thích.
+
+Điều này có thể làm mất ngữ cảnh khi Retrieval.
+
+Khi nào sử dụng?
+- Tài liệu có cấu trúc đơn giản.
+- Muốn xây dựng RAG Prototype nhanh.
+- Muốn có một baseline để so sánh với các chiến lược Chunking khác.
+
+4.5. Semantic Chunking
+Khác với Fixed-size Chunking, Semantic Chunking chia tài liệu dựa trên ý nghĩa (Semantic Meaning) của nội dung.
+
+Thay vì chỉ quan tâm đến số lượng Tokens, hệ thống cố gắng xác định những câu nào có nội dung liên quan với nhau.
+
+Semantic Chunking hoạt động như thế nào?
+Một cách triển khai phổ biến:
+    1. Chia tài liệu thành các câu (Sentences).
+    2. Sử dụng Embedding Model chuyển từng câu thành Vector.
+    3. Tính Similarity giữa các câu liên tiếp hoặc các nhóm câu.
+    4. Xác định những vị trí có sự thay đổi ngữ nghĩa đáng kể.
+    5. Chia tài liệu tại những vị trí đó.
+
+Ưu điểm
+- Giữ được sự liên kết về ngữ nghĩa.
+- Hạn chế chia cắt các ý tưởng liên quan.
+- Có thể cải thiện chất lượng Retrieval đối với tài liệu có cấu trúc nội dung phức tạp.
+Nhược điểm
+- Phức tạp hơn Fixed-size Chunking.
+- Phải tính Embedding cho các câu hoặc nhóm câu.
+- Tốn thêm thời gian và chi phí xử lý.
+- Kết quả phụ thuộc vào Embedding Model và ngưỡng Similarity.
+Khi nào sử dụng?
+
+Khi tài liệu chứa nhiều chủ đề, các đoạn văn có độ dài không đồng đều và việc giữ nguyên ngữ nghĩa quan trọng hơn việc duy trì kích thước cố định.
+
+4.6. Recursive Character Text Splitting
+Đây là một chiến lược Chunking rất phổ biến trong các framework xây dựng RAG.
+
+Recursive Chunking cố gắng chia tài liệu theo các ranh giới tự nhiên, theo thứ tự ưu tiên.
+
+Ví dụ, hệ thống có thể ưu tiên:
+    1. Paragraph (\n\n)
+    2. Line Break (\n)
+    3. Sentence (. )
+    4. Space ( )
+    5. Character
+
+Ý tưởng là:
+- Cố gắng chia theo Paragraph trước.
+- Nếu Paragraph quá dài, chia tiếp theo Line Break.
+- Nếu vẫn quá dài, chia theo Sentence.
+- Nếu vẫn quá dài, tiếp tục chia nhỏ hơn.
+
+Với Chunk Size = 100 ký tự, hệ thống sẽ cố gắng giữ các đoạn văn hoặc phần nội dung liên quan trong cùng một Chunk, miễn là không vượt quá giới hạn.
+
+Điểm khác biệt là hệ thống không lập tức cắt ngang văn bản tại vị trí ký tự thứ 100 nếu có thể tìm được một ranh giới phù hợp hơn.
+
+So sánh Fixed-size và Recursive Chunking
+Tiêu chí	    Fixed-size	    Recursive
+Cách chia	    Theo kích thước	Theo ranh giới ưu tiên
+Giữ Paragraph	Không đảm bảo	Có cố gắng
+Triển khai	    Đơn giản	    Phức tạp hơn
+Ngữ cảnh	    Có thể bị cắt	Thường được bảo toàn tốt hơn
+
+Lưu ý: Recursive Character Text Splitting không thực sự hiểu ngữ nghĩa như Semantic Chunking. Nó chủ yếu dựa trên cấu trúc và dấu phân cách của văn bản.
+
+4.7. So sánh các Chunking Strategies
+Strategy	Cơ chế	            Ưu điểm chính
+Fixed-size	Kích thước cố định	Đơn giản, nhanh
+Semantic	Ý nghĩa nội dung	Giữ ngữ nghĩa
+Recursive	Ranh giới phân cấp	Giữ cấu trúc văn bản
+
+Ví dụ:
+- Tài liệu FAQ đơn giản: Fixed-size hoặc Recursive.
+- Tài liệu kỹ thuật có nhiều đoạn giải thích: Recursive.
+- Tài liệu có chủ đề thay đổi liên tục: Semantic có thể đáng thử nghiệm.
+
+Tổng kết:
+Chunking	    Chia tài liệu thành các đoạn nhỏ
+Chunk	        Một đoạn văn bản sau khi chia
+Chunk Size	    Kích thước mỗi đoạn
+Chunk Overlap	Nội dung trùng lặp giữa các đoạn
+Fixed-size	    Chia theo kích thước cố định
+Semantic	    Chia theo ngữ nghĩa
+Recursive	    Chia theo ranh giới phân cấp
