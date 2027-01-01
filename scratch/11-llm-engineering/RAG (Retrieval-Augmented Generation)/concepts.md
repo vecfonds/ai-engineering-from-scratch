@@ -362,3 +362,153 @@ Chunk Overlap	Nội dung trùng lặp giữa các đoạn
 Fixed-size	    Chia theo kích thước cố định
 Semantic	    Chia theo ngữ nghĩa
 Recursive	    Chia theo ranh giới phân cấp
+
+
+5. Vector Databases
+5.1. Vector Database là gì?
+Vector Database là hệ thống cơ sở dữ liệu được thiết kế để lưu trữ, quản lý và tìm kiếm dữ liệu Vector.
+
+Trong RAG, mỗi Chunk sau khi được Embedding sẽ tạo ra một Vector.
+
+Vector Database lưu trữ các thông tin như:
+- ID: Định danh của Vector.
+- Vector: Embedding của Chunk.
+- Text: Nội dung Chunk gốc.
+- Metadata: Thông tin bổ sung về Chunk.
+
+Nhờ đó, hệ thống không chỉ tìm được Vector tương đồng mà còn biết Vector đó đại diện cho đoạn văn bản nào và nằm trong tài liệu nào.
+
+5.2. Tại sao cần Vector Database?
+Hãy tưởng tượng bạn xây dựng một chatbot AI cho ngân hàng.
+
+Ngân hàng có:
+- 10.000 tài liệu PDF.
+- 500.000 Chunks.
+- Mỗi Chunk có một Embedding Vector với 1.536 dimensions.
+Bạn cần tìm những Chunks liên quan đến câu hỏi:
+What are the requirements for international money transfers?
+
+Nếu lưu Vector trong một danh sách Python thông thường, bạn có thể tính Similarity lần lượt với từng Vector.
+
+Tuy nhiên, khi số lượng Vector tăng lên hàng triệu hoặc hàng tỷ, việc tính toán tuần tự sẽ tốn kém.
+
+Vector Database cung cấp các cơ chế tối ưu để tìm kiếm những Vector gần nhất.
+
+Vector Database hỗ trợ những gì?
+    Vector Storage: lưu trữ Embedding Vectors
+    Similarity Search: tìm Vector tương đồng
+    Metadata Filtering: lọc theo thông tin bổ sung
+    Scalability: hỗ trợ mở rộng khi dữ liệu tăng
+    Indexing: tạo cấu trúc dữ liệu tối ưu cho tìm kiếm
+
+5.5 Vector Index là gì?
+Giả sử bạn có 1 triệu Embedding Vectors.
+
+Khi người dùng gửi Query Vector, hệ thống cần tìm những Vector gần nhất.
+
+Cách đơn giản nhất là tính Similarity giữa Query Vector với tất cả 1 triệu Vector.
+
+Phương pháp này được gọi là Brute-force Search hoặc Exact Nearest Neighbor Search.
+
+A. Brute-force Search
+Giả sử:
+- Database có 1.000.000 Vectors.
+- Mỗi Vector có 1.536 Dimensions.
+Khi tìm kiếm một Query Vector, hệ thống phải thực hiện phép so sánh với toàn bộ 1 triệu Vector.
+
+Về mặt tính toán, chi phí tìm kiếm tăng tuyến tính theo số lượng Vector:
+    O(N x D)
+
+Trong đó:
+    N: số lượng Vectors
+    D: số Dimensions
+
+Ưu điểm:
+- Tìm được kết quả chính xác nhất theo metric đã chọn.
+- Dễ triển khai.
+- Không phải đánh đổi độ chính xác để tăng tốc.
+Nhược điểm:
+- Chậm khi dữ liệu rất lớn.
+- Tốn tài nguyên tính toán.
+
+B. Approximate Nearest Neighbors (ANN)
+Để giải quyết vấn đề trên, người ta sử dụng:
+
+ANN = Approximate Nearest Neighbors
+
+ANN là kỹ thuật tìm kiếm những Vector gần nhất một cách xấp xỉ, nhằm giảm thời gian tìm kiếm.
+
+Thay vì kiểm tra tất cả Vectors, hệ thống sử dụng cấu trúc Index để nhanh chóng xác định một tập hợp ứng viên có khả năng gần Query Vector.
+
+Điểm cần nhớ:
+- Exact Search: Chính xác nhưng có thể chậm.
+- ANN: Nhanh hơn nhưng chấp nhận khả năng không tìm được kết quả tối ưu tuyệt đối.
+
+Một số ANN Algorithms phổ biến:
+HNSW (Hierachical Navigable Small World): xây dựng 1 Graph nhiều tầng
+Các tầng phía trên giúp tìm kiếm nhanh trên phạm vi rộng, trong khi tầng dưới giúp tìm kiếm chi tiết hơn.
+
+Cách hoạt động khái quát:
+    1. Bắt đầu từ một Node ở tầng cao.
+    2. Di chuyển đến những Node gần Query hơn.
+    3. Xuống tầng thấp hơn để tìm kiếm chi tiết.
+    4. Trả về những Nearest Neighbors phù hợp nhất.
+
+Ưu điểm:
+- Tốc độ tìm kiếm tốt.
+- Recall thường cao khi được cấu hình phù hợp.
+- Phổ biến trong các Vector Database.
+Nhược điểm:
+- Tốn RAM để lưu Graph.
+- Tốn thời gian xây dựng Index.
+
+IVF (Inverted File Index): chia Vector Space thành nhiều cụm (Clusters). Mỗi Cluster có một Centroid đại diện.
+
+Khi Query đến:
+    1. Tìm những Cluster gần Query nhất.
+    2. Chỉ tìm kiếm bên trong các Cluster được chọn.
+    3. Trả về những Vector gần nhất.
+
+Ví dụ:
+
+Database có 1 triệu Vectors, được chia thành 1.000 Clusters.
+
+Thay vì tìm trên toàn bộ Database, hệ thống có thể chỉ tìm trong một số Clusters gần Query nhất.
+
+Product Quantization (PQ): là kỹ thuật nén Vector để giảm bộ nhớ cần thiết.
+
+Ý tưởng:
+- Chia Vector thành nhiều phần nhỏ.
+- Quantize từng phần.
+- Lưu các mã đại diện thay vì lưu toàn bộ giá trị Vector ban đầu.
+PQ thường được kết hợp với IVF để xây dựng hệ thống tìm kiếm Vector tiết kiệm bộ nhớ.
+
+5.6 Metadata Filtering
+Metadata Filtering cho phép lọc dữ liệu dựa trên các thuộc tính bổ sung của Vector.
+
+Ví dụ, ngân hàng có tài liệu thuộc nhiều lĩnh vực:
+Document	Category	Year
+Doc 1	    Banking	    2025
+Doc 2	    Banking	    2026
+Doc 3	    HR	        2026
+Doc 4	    Security	2026
+
+Người dùng hỏi:
+What are the banking policies in 2026?
+
+Hệ thống có thể kết hợp:
+- Semantic Search: Tìm tài liệu có ý nghĩa tương tự câu hỏi.
+- Metadata Filtering: Chỉ lấy tài liệu có category = banking và year = 2026.
+
+Như vậy, hệ thống vừa tìm kiếm theo ngữ nghĩa, vừa giới hạn phạm vi dữ liệu.
+
+Tại sao Metadata Filtering quan trọng?
+Hãy tưởng tượng một ứng dụng AI có dữ liệu của 100 công ty.
+
+Nếu không có Metadata Filtering, chatbot có thể truy xuất tài liệu của công ty A khi người dùng thuộc công ty B.
+
+Đây không chỉ là vấn đề chất lượng Retrieval mà còn là vấn đề bảo mật dữ liệu.
+
+Trong Production, cần thiết kế Access Control và kiểm tra quyền truy cập ở phía Backend, không nên chỉ dựa vào Metadata Filtering do Client gửi lên.
+
+
