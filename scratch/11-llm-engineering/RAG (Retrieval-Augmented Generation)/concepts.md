@@ -512,3 +512,28 @@ Nếu không có Metadata Filtering, chatbot có thể truy xuất tài liệu c
 Trong Production, cần thiết kế Access Control và kiểm tra quyền truy cập ở phía Backend, không nên chỉ dựa vào Metadata Filtering do Client gửi lên.
 
 
+6. Xây dựng RAG Pipeline bằng Python
+6.1 RAG Pipeline là gì?
+RAG Pipeline là chuỗi các bước xử lý dữ liệu từ lúc tiếp nhận tài liệu cho đến khi LLM tạo ra câu trả lời dựa trên tài liệu được truy xuất.
+
+Chúng ta sẽ chia Pipeline thành 2 giai đoạn:
+    Indexing Pipeline: xử lý và lưu trữ tài liệu
+    Retrieval & Generation Pipeline: truy xuất tài liệu và tạo câu trả lời
+
+RAG Architecture
+Phase A - Indexing (Offline)
+    Documents: PDF, TXT, DOCX, HTML,...
+    Ducument Loading & Chunking
+    Embedding Model: Text -> Vectors
+    Vector Database: Store Vectors + text + Metadata
+Phase B - Querying (Online)
+    User Query
+    Query Embedding
+    Similarity Search / Retrieval
+    Retrieved Context
+    LLM Generation
+    Final Answer
+
+Điểm quan trọng: Indexing và Querying là hai luồng khác nhau. Bạn không cần đọc, chia nhỏ và Embedding lại toàn bộ tài liệu mỗi khi có một câu hỏi mới.
+
+
