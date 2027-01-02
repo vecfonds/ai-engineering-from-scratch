@@ -537,3 +537,92 @@ Phase B - Querying (Online)
 Điểm quan trọng: Indexing và Querying là hai luồng khác nhau. Bạn không cần đọc, chia nhỏ và Embedding lại toàn bộ tài liệu mỗi khi có một câu hỏi mới.
 
 
+7. Retrival & Generation Pipeline
+Xây dựng phần xử lý câu hỏi của người dùng.
+
+7.1 Query Embedding
+Giả sử người dùng hỏi:
+What is Spring Data JPA?
+
+Hệ thống cần chuyển câu hỏi thành Vector để so sánh với những Vector đã lưu trong ChromaDB.
+
+Về mặt logic:
+User Query
+Embedding Model
+Query Vector
+
+Trong ChromaDB, chúng ta chỉ cần gọi:
+    results = collection.query(
+        query_texts=["What is Spring Data JPA?"],
+        n_results=3
+    )
+
+ChromaDB tự động:
+    chuyển Query thành Embedding
+    tìm kiếm những Vector tương đồng
+    trả về 3 Chunks phù hợp nhất
+
+Chúng ta không cần tự viết code Embedding Query vì đã cấu hình embedding_function trong config.py.
+
+7.2. Retrieval
+Retrieval là quá trình lấy các Chunks phù hợp nhất từ Vector Database.
+
+Top-k là gì?
+    k là số lượng kết quả mà hệ thống muốn lấy từ Vector Database.
+
+Nên chọn Top-k bao nhiêu?
+Top-k	Đặc điểm
+1	    Context rất tập trung, có thể thiếu thông tin
+3	    Phù hợp thử nghiệm ban đầu
+5	    Có thêm ngữ cảnh
+10	    Có thể chứa nhiều thông tin không liên quan
+
+Không có Top-k tối ưu cho mọi ứng dụng. Bạn cần đánh giá dựa trên dữ liệu và câu hỏi thực tế.
+
+7.3 Context Construction
+Sau khi Retrieval, chúng ta cần tổng hợp các Chunks thành Context.
+
+Context này sẽ được đưa vào Prompt để LLM sử dụng.
+
+7.4 Prompt Augmentation
+Đây là bước kết hợp:
+    System Instructions
+    Retrieved Context
+    User Question
+
+VD:
+    prompt = f"""
+    You are a helpful Java programming assistant.
+
+    Answer the question using only the provided context.
+
+    If the answer cannot be found in the context,
+    say that you do not have enough information.
+
+    Context:
+    {context}
+
+    Question:
+    What is Spring Data JPA?
+
+    Answer:
+    """
+
+Đây chính là phần Augmentation trong RAG.
+
+Tại sao cần Prompt Instructions?
+Nếu không có hướng dẫn phù hợp, LLM có thể:
+    sử dụng kiến thức bên ngoài Context
+    tự suy luận ra thông tin không có trong tài liệu
+    trả lời không đúng trọng tâm
+
+Chúng ta nên hướng dẫn LLM:
+    sử dụng Context được cung cấp
+    không tự bịa thông tin
+    thông báo khi không tìm thấy câu trả lời
+
+Lưu ý: Prompt không thể đảm bảo tuyệt đối LLM sẽ không hallucinate. Chúng ta vẫn cần đánh giá và kiểm tra câu trả lời.
+
+7.5 LLM Generation
+Bây giờ, chúng ta gửi Prompt đến LLM.
+
