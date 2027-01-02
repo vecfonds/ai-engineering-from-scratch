@@ -626,3 +626,81 @@ Lưu ý: Prompt không thể đảm bảo tuyệt đối LLM sẽ không halluci
 7.5 LLM Generation
 Bây giờ, chúng ta gửi Prompt đến LLM.
 
+8. Đánh giá chất lượng RAG
+Một hệ thống RAG không chỉ cần chạy được mà còn phải trả lời đúng.
+Có 2 nhóm vấn đề cần đánh giá:
+    Retrieval có tìm đúng tài liệu không?
+    Generation có sử dụng tài liệu đúng cách không?
+
+8.1 Retrieval Metrics
+A. Precision@k
+Đo tỷ lệ kết quả được truy xuất trong Top-k thực sự liên quan
+
+B. Recall@k
+Đo tỷ lệ tài liệu liên quan được tìm thấy trong Top-k so với tổng số tài liệu liên quan.
+
+Phân biệt:
+    Precision: trong những gì tìm được, bao nhiêu là đúng
+    Recall: trong tất cả những gì cần tìm, tìm được bao nhiêu?
+
+8.2 Generation Metrics
+Một số tiêu chí phổ biến:
+Metric	            Ý nghĩa
+Faithfulness        câu trả lời có được hỗ trợ bởi Context không?
+Answer Relevancy    câu trả lời có đúng trọng tâm không?
+Correctness         câu trả lời có đúng sự thật không?
+Context Relevancy   Context được truy xuất có liên quan không?
+
+Một công cụ đáng tìm hiểu là Ragas.
+Ragas hỗ trợ đánh giá các thành phần của hệ thống RAG, giúp phát hiện vấn đề ở Retrieval và Generation.
+
+8.3 Những cách cải thiện RAG
+Khi chatbot trả lời không tốt, không nên lập tức thay LLM.
+
+Hãy kiểm tra từng thành phần:
+Vấn đề                      Hướng cải thiện
+Không tìm được tài liệu     Thay Embedding Model
+Chunk thiếu ngữ cảnh        điều chỉnh Chunking
+Retrieval sai               Tuning Top-k, Hybrid Search
+Nhiều kết quả trùng lặp     Reranking
+LLM trả lời sai Context     cải thiện Prompt
+Context quá dài             Context Compression
+
+Một kỹ thuật đáng chú ý là Reranking.
+
+Thay vì sử dụng trực tiếp thứ tự kết quả của Vector Search, hệ thống có thể sử dụng một Reranker Model để đánh giá lại mức độ liên quan giữa Query và từng Chunk.
+
+VD:
+    User Query
+    Vector Search
+    Retrieve Top-20
+    Reranker
+    Select Top-5
+    LLM
+
+Ragas hỗ trợ đánh giá các thành phần của hệ thống RAG, giúp phát hiện vấn đề ở Retrieval và Generation.
+
+9. Tổng kết toàn bộ RAG
+Document Loading: đọc tài liệu từ PDF, TXT, DOCX, Website,...
+Chunking: chia tài liệu thành Vector
+Embedding: chuyển từng Chunk thành Vector
+Vector Storage: Lưu Vector, Text và Metadata
+Query Embedding: chuyển câu hỏi thành Vector
+Retrieval: tìm các Chunks liên quan
+Reranking (Optional): xếp hạng lại kết quả
+Context Construction: tổng hợp Context
+Prompt Augmentation: kết hợp Context và User Query
+Generation: LLM tạo câu trả lời
+
+Tổng kết:
+Embedding Model: chuyển Text thành Vector
+Chunking: chia tài liệu
+Vector Database: lưu và tìm kiếm Vector
+Similarity Search: tìm nội dung tương đồng
+ANN: tìm kiếm gần đúng nhanh hơn
+Metadata Filtering: lọc theo thuộc tính
+Top-k: số lượng kết quả truy xuất
+Reranking: xếp hạng lại kết quả
+Context: thông tin cung cấp cho LLM
+Generation: tạo câu trả lời
+
